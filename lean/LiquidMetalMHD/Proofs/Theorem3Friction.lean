@@ -19,10 +19,15 @@ of version 1 of the paper (full PDE Theorem 3 remains open in Lean):
    for `Re > 0`, `Ha ≥ 0`, `Λ₁ > 1.445795`.
 4. Conditional two-sided enclosure, item (i) (`Re ≤ Re_E(Ha) → f_turb = f_lam`), and the
    global quadratic part of item (ii) (`f_turb - f_lam ≤ 14.73 (1 - ϱ)_+²`) for any
-   `HartmannChannelFlow V`.
-
-Not formalized: item (iii) (high-`Re` plateau `0.5732`), the asymptotic constant `3.87` of item (ii),
-and the unique crossing `Ha_*` with `K_min > 0.891052` of the main statement.
+   `HartmannChannelFlow V` (which uses the wider bracket `1.445795 < Λ₁ < 1.445798`).
+5. Unique nonnegative crossing `Ha_* ∈ (1.3900794, 1.3900795)`, strict global minimization of
+   `Re_E Λ₁ Ha` at `Ha_*`, and `K_min = (6 √2 / π²) Re_E Λ₁ Ha_* ≥ 0.8910524 > 0.891052`
+   (`hartmann_unique_crossing_and_Kmin`, under the tighter Bessel input `Λ₁ ∈ (1.44579648, 1.44579650)`
+   certified separately by `besselJ0_first_zero_bounds`).
+6. Large-`Ha` asymptotic of item (ii) (`27 √2 / π² < 3.87`, explicit `Ha ≥ 3000` bound `3.87 (1 - ϱ)_+²`,
+   and `Ha → ∞` asymptotic; `theorem3_item_ii_large_Ha`) and item (iii) high-`Re` plateau
+   (`4 √2 / π² < 0.5732`, explicit finite-`Re` and `Re / Re_E → ∞` asymptotics;
+   `theorem3_item_iii_high_Re_plateau`).
 -/
 
 @[expose] public section
@@ -606,7 +611,8 @@ for any `F : HartmannChannelFlow V`:
 1. `f_lam Re Ha ≤ f_turb ≤ f_lam Re Ha + (4√2 / π²) ψ(ϱ) (1 + 1/(2K))³`;
 2. Item (i): `Re ≤ Re_E(Ha) → f_turb = f_lam Re Ha`;
 3. Global quadratic part of item (ii): `f_turb - f_lam Re Ha ≤ 14.73 * (max 0 (1 - ϱ))²`.
-(Item (iii) plateau `0.5732`, constant `3.87` of item (ii), and crossing `Ha_*/K_min` are not formalized.) -/
+See Section 5 below for `hartmann_unique_crossing_and_Kmin`, `theorem3_item_ii_large_Ha`,
+and `theorem3_item_iii_high_Re_plateau`. -/
 theorem theorem3_hartmann_friction_enclosure {V : Type*} [AddCommGroup V] [Module ℝ V]
     (F : HartmannChannelFlow V) :
     let ϱ := Re_E F.Λ₁ F.Ha / F.Re
@@ -902,6 +908,557 @@ theorem theorem3_hartmann_friction_enclosure {V : Type*} [AddCommGroup V] [Modul
       have := mul_le_mul_of_nonneg_left hpsi_le (by positivity : 0 ≤ (4 * Real.sqrt 2 / Real.pi ^ 2) * (1 + 1 / (2 * K)) ^ 3)
       linarith
     have hstep2 := mul_le_mul_of_nonneg_right hcoef (sq_nonneg (max 0 (1 - ϱ)))
+    linarith
+
+/-! ## 5. Unique Crossing `Ha_* ∈ (1.3900794, 1.3900795)`, `K_min ≥ 0.8910524`, Item (ii) `3.87`, and Item (iii) Plateau `0.5732` -/
+
+/-- Certified degree-18 Taylor bounds on `Real.exp x` for `x ∈ [0, 3]` (error `< 2 × 10^{-8}`). -/
+lemma exp_bounds_on_0_3_deg18 {x : ℝ} (hx0 : 0 ≤ x) (hx3 : x ≤ 3) :
+    (∑ k ∈ Finset.range 18, x ^ k / (Nat.factorial k : ℝ)) ≤ Real.exp x ∧
+    Real.exp x ≤ (∑ k ∈ Finset.range 18, x ^ k / (Nat.factorial k : ℝ)) +
+      x ^ 18 / (Nat.factorial 18 : ℝ) * (6 / 5 : ℝ) := by
+  have h1 : (∑ k ∈ Finset.range 18, x ^ k / (Nat.factorial k : ℝ)) ≤ Real.exp x :=
+    Real.sum_le_exp_of_nonneg hx0 18
+  refine ⟨h1, ?_⟩
+  have htail : Real.exp x - ∑ k ∈ Finset.range 18, x ^ k / (Nat.factorial k : ℝ) ≤
+      x ^ 18 / (Nat.factorial 18 : ℝ) * (6 / 5 : ℝ) := by
+    have hsum : HasSum (fun k : ℕ => x ^ k / (Nat.factorial k : ℝ)) (Real.exp x) := by
+      simp [Real.exp_eq_exp_ℝ, NormedSpace.expSeries_div_hasSum_exp]
+    have hEq := hsum.summable.sum_add_tsum_nat_add 18
+    rw [hsum.tsum_eq] at hEq
+    have hrem : Real.exp x - ∑ k ∈ Finset.range 18, x ^ k / (Nat.factorial k : ℝ) =
+        ∑' k : ℕ, x ^ (k + 18) / (Nat.factorial (k + 18) : ℝ) := by linarith
+    rw [hrem]
+    have hgeom : ∀ k : ℕ, x ^ (k + 18) / (Nat.factorial (k + 18) : ℝ) ≤
+        (x ^ 18 / (Nat.factorial 18 : ℝ)) * (1 / 6 : ℝ) ^ k := by
+      intro k
+      induction k with
+      | zero => simp
+      | succ m ih =>
+        have hidx : m + 1 + 18 = (m + 18) + 1 := by ring
+        have hfac : (Nat.factorial ((m + 18) + 1) : ℝ) =
+            ((m + 19 : ℝ)) * (Nat.factorial (m + 18) : ℝ) := by
+          rw [Nat.factorial_succ]; push_cast; ring
+        rw [hidx, pow_succ x (m + 18), hfac, pow_succ (1 / 6 : ℝ) m]
+        have hstep : x / (m + 19 : ℝ) ≤ 1 / 6 := by
+          rw [div_le_div_iff₀ (by positivity) (by norm_num)]
+          nlinarith
+        have hrew : x ^ (m + 18) * x / ((m + 19 : ℝ) * (Nat.factorial (m + 18) : ℝ)) =
+            (x ^ (m + 18) / (Nat.factorial (m + 18) : ℝ)) * (x / (m + 19 : ℝ)) := by
+          field_simp [show (m + 19 : ℝ) ≠ 0 by positivity,
+            show (Nat.factorial (m + 18) : ℝ) ≠ 0 by positivity]
+        rw [hrew]
+        have hle1 := mul_le_mul ih hstep (by positivity) (by positivity)
+        linarith
+    have hsum_tail : Summable (fun k : ℕ => x ^ (k + 18) / (Nat.factorial (k + 18) : ℝ)) :=
+      hsum.summable.comp_injective (add_left_injective 18)
+    have hsum_g : Summable (fun k : ℕ => (x ^ 18 / (Nat.factorial 18 : ℝ)) * (1 / 6 : ℝ) ^ k) :=
+      (summable_geometric_of_lt_one (by norm_num) (by norm_num)).mul_left _
+    calc ∑' k : ℕ, x ^ (k + 18) / (Nat.factorial (k + 18) : ℝ)
+        ≤ ∑' k : ℕ, (x ^ 18 / (Nat.factorial 18 : ℝ)) * (1 / 6 : ℝ) ^ k :=
+          hsum_tail.tsum_le_tsum hgeom hsum_g
+      _ = (x ^ 18 / (Nat.factorial 18 : ℝ)) * ∑' k : ℕ, (1 / 6 : ℝ) ^ k := tsum_mul_left
+      _ = (x ^ 18 / (Nat.factorial 18 : ℝ)) * (1 - 1 / 6 : ℝ)⁻¹ := by
+          rw [tsum_geometric_of_lt_one (by norm_num) (by norm_num)]
+      _ = x ^ 18 / (Nat.factorial 18 : ℝ) * (6 / 5 : ℝ) := by norm_num
+  linarith
+
+/-- Two-sided certified bounds on `Real.tanh 1.3900794` and `Real.tanh 1.3900795` to 9 digits. -/
+lemma tanh_crossing_bounds_tight :
+    (0.883188356 : ℝ) < Real.tanh 1.3900794 ∧ Real.tanh (1.3900794 : ℝ) < 0.883188357 ∧
+    (0.883188377 : ℝ) < Real.tanh 1.3900795 ∧ Real.tanh (1.3900795 : ℝ) < 0.883188379 := by
+  have htanh_eq : ∀ x : ℝ, Real.tanh x = 1 - 2 / (Real.exp (2 * x) + 1) := fun x => by
+    rw [Real.tanh_eq_sinh_div_cosh, Real.sinh_eq, Real.cosh_eq]
+    have h1 : Real.exp x * Real.exp x = Real.exp (2 * x) := by rw [← Real.exp_add]; congr 1; ring
+    have h2 : Real.exp (-x) * Real.exp x = 1 := by rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
+    have hpos : 0 < Real.exp x := Real.exp_pos x
+    have hden : Real.exp (2 * x) + 1 ≠ 0 := by positivity
+    have hch : Real.exp x + Real.exp (-x) ≠ 0 := by positivity
+    rw [show (Real.exp x - Real.exp (-x)) / 2 / ((Real.exp x + Real.exp (-x)) / 2) =
+        ((Real.exp x - Real.exp (-x)) * Real.exp x) / ((Real.exp x + Real.exp (-x)) * Real.exp x) by
+      field_simp]
+    rw [sub_mul, add_mul, h1, h2]
+    field_simp; ring
+  have h0 := exp_bounds_on_0_3_deg18 (x := 2 * 1.3900794) (by norm_num) (by norm_num)
+  have h1 := exp_bounds_on_0_3_deg18 (x := 2 * 1.3900795) (by norm_num) (by norm_num)
+  have h0_lo : (16.1215808 : ℝ) < Real.exp (2 * 1.3900794) := by
+    have hnum : (16.1215808 : ℝ) < ∑ k ∈ Finset.range 18, (2 * 1.3900794 : ℝ) ^ k / (Nat.factorial k : ℝ) := by
+      simp [Finset.sum_range_succ, Nat.factorial]; norm_num
+    linarith [h0.1]
+  have h0_hi : Real.exp (2 * 1.3900794) < 16.1215809 := by
+    have hnum : (∑ k ∈ Finset.range 18, (2 * 1.3900794 : ℝ) ^ k / (Nat.factorial k : ℝ)) +
+        (2 * 1.3900794 : ℝ) ^ 18 / (Nat.factorial 18 : ℝ) * (6 / 5 : ℝ) < 16.1215809 := by
+      simp [Finset.sum_range_succ, Nat.factorial]; norm_num
+    linarith [h0.2]
+  have h1_lo : (16.1215840 : ℝ) < Real.exp (2 * 1.3900795) := by
+    have hnum : (16.1215840 : ℝ) < ∑ k ∈ Finset.range 18, (2 * 1.3900795 : ℝ) ^ k / (Nat.factorial k : ℝ) := by
+      simp [Finset.sum_range_succ, Nat.factorial]; norm_num
+    linarith [h1.1]
+  have h1_hi : Real.exp (2 * 1.3900795) < 16.1215841 := by
+    have hnum : (∑ k ∈ Finset.range 18, (2 * 1.3900795 : ℝ) ^ k / (Nat.factorial k : ℝ)) +
+        (2 * 1.3900795 : ℝ) ^ 18 / (Nat.factorial 18 : ℝ) * (6 / 5 : ℝ) < 16.1215841 := by
+      simp [Finset.sum_range_succ, Nat.factorial]; norm_num
+    linarith [h1.2]
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [htanh_eq]
+    have hdiv : 2 / (Real.exp (2 * 1.3900794) + 1) < 2 / (16.1215808 + 1 : ℝ) :=
+      div_lt_div_of_pos_left (by norm_num) (by norm_num) (by linarith)
+    linarith [show (0.883188356 : ℝ) < 1 - 2 / (16.1215808 + 1 : ℝ) by norm_num]
+  · rw [htanh_eq]
+    have hdiv : 2 / (16.1215809 + 1 : ℝ) < 2 / (Real.exp (2 * 1.3900794) + 1) :=
+      div_lt_div_of_pos_left (by norm_num) (by positivity) (by linarith)
+    linarith [show 1 - 2 / (16.1215809 + 1 : ℝ) < (0.883188357 : ℝ) by norm_num]
+  · rw [htanh_eq]
+    have hdiv : 2 / (Real.exp (2 * 1.3900795) + 1) < 2 / (16.1215840 + 1 : ℝ) :=
+      div_lt_div_of_pos_left (by norm_num) (by norm_num) (by linarith)
+    linarith [show (0.883188377 : ℝ) < 1 - 2 / (16.1215840 + 1 : ℝ) by norm_num]
+  · rw [htanh_eq]
+    have hdiv : 2 / (16.1215841 + 1 : ℝ) < 2 / (Real.exp (2 * 1.3900795) + 1) :=
+      div_lt_div_of_pos_left (by norm_num) (by positivity) (by linarith)
+    linarith [show 1 - 2 / (16.1215841 + 1 : ℝ) < (0.883188379 : ℝ) by norm_num]
+
+/-- **Unique crossing `Ha_* ∈ (1.3900794, 1.3900795)` and certified `K_min ≥ 0.8910524 > 0.891052`:**
+for any `Λ₁ ∈ (1.44579648, 1.44579650)` (kept separate from the wider `HartmannChannelFlow`
+fields and certified for `Λ₁ = j₀₁² / 4` by `besselJ0_first_zero_bounds`), the two branches of
+`Re_E Λ₁ Ha` have a unique crossing `Ha_* ≥ 0` among all nonnegative `Ha`, which lies in
+`(1.3900794, 1.3900795)`, strictly minimizes `Re_E Λ₁ Ha` over `Ha ≥ 0`, and satisfies
+`0.8910524 ≤ (6 √2 / π²) Re_E Λ₁ Ha_* ≤ hartmannK Λ₁ Re Ha` for all `Re` and `Ha ≥ 0`. -/
+theorem hartmann_unique_crossing_and_Kmin {Λ₁ : ℝ}
+    (hΛ₁_lo : (1.44579648 : ℝ) < Λ₁) (hΛ₁_hi : Λ₁ < 1.44579650) :
+    ∃ Ha_star : ℝ, 0 ≤ Ha_star ∧
+      Real.pi ^ 2 / (2 * Real.sqrt 2 * hartmannM Ha_star) =
+        Real.sqrt 2 * Λ₁ * (Ha_star - Real.tanh Ha_star) ∧
+      (∀ Ha' ≥ 0,
+        Real.pi ^ 2 / (2 * Real.sqrt 2 * hartmannM Ha') =
+          Real.sqrt 2 * Λ₁ * (Ha' - Real.tanh Ha') → Ha' = Ha_star) ∧
+      Ha_star ∈ Ioo (1.3900794 : ℝ) 1.3900795 ∧
+      (∀ Ha ≥ 0, Re_E Λ₁ Ha_star ≤ Re_E Λ₁ Ha) ∧
+      (∀ Ha ≥ 0, Ha ≠ Ha_star → Re_E Λ₁ Ha_star < Re_E Λ₁ Ha) ∧
+      (0.8910524 : ℝ) ≤ (6 * Real.sqrt 2 / Real.pi ^ 2) * Re_E Λ₁ Ha_star ∧
+      (∀ Re Ha : ℝ, 0 ≤ Ha →
+        (6 * Real.sqrt 2 / Real.pi ^ 2) * Re_E Λ₁ Ha_star ≤ hartmannK Λ₁ Re Ha) := by
+  let g1 : ℝ → ℝ := fun Ha => Real.pi ^ 2 / (2 * Real.sqrt 2 * hartmannM Ha)
+  let g2 : ℝ → ℝ := fun Ha => Real.sqrt 2 * Λ₁ * (Ha - Real.tanh Ha)
+  have hΛ₁_pos : 0 < Λ₁ := by linarith
+  have hg1_anti : StrictAntiOn g1 (Ici 0) := by
+    intro a ha b hb hab
+    dsimp [g1]
+    have hMa : 0 < hartmannM a := lt_of_lt_of_le (by norm_num) (hartmannM_ge_three ha)
+    have hlt := hartmannM_strictMonoOn ha hb hab
+    exact div_lt_div_of_pos_left (by positivity) (by positivity) (by nlinarith [Real.sqrt_pos.mpr (show (0 : ℝ) < 2 by norm_num)])
+  have hg2_mono : StrictMonoOn g2 (Ici 0) := by
+    intro a ha b hb hab
+    dsimp [g2]
+    exact mul_lt_mul_of_pos_left (sub_tanh_strictMonoOn ha hb hab) (by positivity)
+  have hpi_lo : (3.1415926535 : ℝ) < Real.pi := by linarith [Real.pi_gt_d20]
+  have hpi_hi : Real.pi < (3.1415926536 : ℝ) := by linarith [Real.pi_lt_d20]
+  obtain ⟨ht0_lo, ht0_hi, ht1_lo, ht1_hi⟩ := tanh_crossing_bounds_tight
+  -- Multiply by `6 √2 / π²` to eliminate `√2` when comparing `g1` and `g2`:
+  -- `(6 √2 / π²) g1(Ha) = 3 / hartmannM Ha` and `(6 √2 / π²) g2(Ha) = 12 Λ₁ (Ha - tanh Ha) / π²`.
+  have hscale1 : ∀ Ha ≥ 0, (6 * Real.sqrt 2 / Real.pi ^ 2) * g1 Ha = 3 / hartmannM Ha := fun Ha hHa => by
+    dsimp [g1]
+    have hM_ne : hartmannM Ha ≠ 0 := (lt_of_lt_of_le (by norm_num) (hartmannM_ge_three hHa)).ne'
+    have hpi : Real.pi ^ 2 ≠ 0 := pow_ne_zero 2 Real.pi_ne_zero
+    have hs2 : Real.sqrt 2 ≠ 0 := (Real.sqrt_pos.mpr (by norm_num)).ne'
+    field_simp; ring
+  have hscale2 : ∀ Ha : ℝ, (6 * Real.sqrt 2 / Real.pi ^ 2) * g2 Ha =
+      12 * Λ₁ * (Ha - Real.tanh Ha) / Real.pi ^ 2 := fun Ha => by
+    dsimp [g2]
+    have h2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+    have hpi : Real.pi ^ 2 ≠ 0 := pow_ne_zero 2 Real.pi_ne_zero
+    field_simp; rw [h2]; ring
+  have hM0_hi : hartmannM 1.3900794 < 3.36680477 := by
+    simp only [hartmannM, show (1.3900794 : ℝ) ≠ 0 by norm_num, ↓reduceIte]
+    have hden : 0 < (1.3900794 : ℝ) - Real.tanh 1.3900794 := sub_pos.mpr (tanh_lt_self (by norm_num))
+    rw [div_lt_iff₀ hden]; nlinarith [ht0_hi]
+  have hM1_lo : (3.36680479 : ℝ) < hartmannM 1.3900795 := by
+    simp only [hartmannM, show (1.3900795 : ℝ) ≠ 0 by norm_num, ↓reduceIte]
+    have hden : 0 < (1.3900795 : ℝ) - Real.tanh 1.3900795 := sub_pos.mpr (tanh_lt_self (by norm_num))
+    rw [lt_div_iff₀ hden]; nlinarith [ht1_lo]
+  have hM1_hi : hartmannM 1.3900795 < 3.36680482 := by
+    simp only [hartmannM, show (1.3900795 : ℝ) ≠ 0 by norm_num, ↓reduceIte]
+    have hden : 0 < (1.3900795 : ℝ) - Real.tanh 1.3900795 := sub_pos.mpr (tanh_lt_self (by norm_num))
+    rw [div_lt_iff₀ hden]; nlinarith [ht1_hi]
+  have hK1_0_lo : (0.891052555 : ℝ) < 3 / hartmannM 1.3900794 := by
+    rw [lt_div_iff₀ (lt_of_lt_of_le (by norm_num) (hartmannM_ge_three (by norm_num)))]; linarith
+  have hK1_1_hi : 3 / hartmannM 1.3900795 < (0.891052552 : ℝ) := by
+    rw [div_lt_iff₀ (lt_of_lt_of_le (by norm_num) (hartmannM_ge_three (by norm_num)))]; linarith
+  have hK1_1_lo : (0.89105254 : ℝ) < 3 / hartmannM 1.3900795 := by
+    rw [lt_div_iff₀ (lt_of_lt_of_le (by norm_num) (hartmannM_ge_three (by norm_num)))]; linarith
+  have hK2_0_hi : 12 * Λ₁ * (1.3900794 - Real.tanh 1.3900794) / Real.pi ^ 2 < (0.89105250 : ℝ) := by
+    rw [div_lt_iff₀ (by positivity)]
+    have hpi2 : (3.1415926535 : ℝ) ^ 2 < Real.pi ^ 2 := by nlinarith [Real.pi_pos]
+    have hsub_hi : (1.3900794 : ℝ) - Real.tanh 1.3900794 < 0.506891044 := by linarith
+    have hprod : Λ₁ * (1.3900794 - Real.tanh 1.3900794) < 1.44579650 * 0.506891044 :=
+      mul_lt_mul'' hΛ₁_hi hsub_hi hΛ₁_pos.le (sub_pos.mpr (tanh_lt_self (by norm_num))).le
+    nlinarith
+  have hK2_0_lo : (0.89105247 : ℝ) < 12 * Λ₁ * (1.3900794 - Real.tanh 1.3900794) / Real.pi ^ 2 := by
+    rw [lt_div_iff₀ (by positivity)]
+    have hpi2 : Real.pi ^ 2 < (3.1415926536 : ℝ) ^ 2 := by nlinarith [Real.pi_pos]
+    have hsub_lo : (0.506891043 : ℝ) < 1.3900794 - Real.tanh 1.3900794 := by linarith
+    have hprod : (1.44579648 : ℝ) * 0.506891043 < Λ₁ * (1.3900794 - Real.tanh 1.3900794) :=
+      mul_lt_mul'' hΛ₁_lo hsub_lo (by norm_num) (by norm_num)
+    nlinarith
+  have hK2_1_lo : (0.89105260 : ℝ) < 12 * Λ₁ * (1.3900795 - Real.tanh 1.3900795) / Real.pi ^ 2 := by
+    rw [lt_div_iff₀ (by positivity)]
+    have hpi2 : Real.pi ^ 2 < (3.1415926536 : ℝ) ^ 2 := by nlinarith [Real.pi_pos]
+    have hsub_lo : (0.506891121 : ℝ) < 1.3900795 - Real.tanh 1.3900795 := by linarith
+    have hprod : (1.44579648 : ℝ) * 0.506891121 < Λ₁ * (1.3900795 - Real.tanh 1.3900795) :=
+      mul_lt_mul'' hΛ₁_lo hsub_lo (by norm_num) (by norm_num)
+    nlinarith
+  have hpos_scale : 0 < 6 * Real.sqrt 2 / Real.pi ^ 2 := by positivity
+  have hdiff0 : 0 < g1 1.3900794 - g2 1.3900794 := by
+    have : 0 < (6 * Real.sqrt 2 / Real.pi ^ 2) * (g1 1.3900794 - g2 1.3900794) := by
+      rw [mul_sub, hscale1 _ (by norm_num), hscale2]; linarith
+    exact pos_of_mul_pos_right this hpos_scale.le
+  have hdiff1 : g1 1.3900795 - g2 1.3900795 < 0 := by
+    have : (6 * Real.sqrt 2 / Real.pi ^ 2) * (g1 1.3900795 - g2 1.3900795) < 0 := by
+      rw [mul_sub, hscale1 _ (by norm_num), hscale2]; linarith
+    exact neg_of_mul_neg_right this hpos_scale.le
+  -- Continuity of `g1 - g2` on `[1.3900794, 1.3900795]` (where `Ha > 0` and `Ha - tanh Ha > 0`).
+  have htanh_cont : Continuous Real.tanh := by
+    have hrew : Real.tanh = fun x => Real.sinh x / Real.cosh x := funext Real.tanh_eq_sinh_div_cosh
+    rw [hrew]
+    exact Real.continuous_sinh.div Real.continuous_cosh (fun x => (Real.cosh_pos x).ne')
+  have hcont : ContinuousOn (fun Ha => g1 Ha - g2 Ha) (Icc (1.3900794 : ℝ) 1.3900795) := by
+    have hM_cont : ContinuousOn hartmannM (Icc (1.3900794 : ℝ) 1.3900795) := by
+      refine ContinuousOn.congr (f := fun Ha => Ha ^ 2 * Real.tanh Ha / (Ha - Real.tanh Ha)) ?_ ?_
+      · refine ContinuousOn.div ((continuous_pow 2).mul htanh_cont).continuousOn
+          (continuous_id.sub htanh_cont).continuousOn (fun Ha hHa => ?_)
+        exact (sub_pos.mpr (tanh_lt_self (lt_of_lt_of_le (by norm_num) hHa.1))).ne'
+      · intro Ha hHa
+        have hpos : Ha ≠ 0 := (lt_of_lt_of_le (by norm_num) hHa.1).ne'
+        simp [hartmannM, hpos]
+    have hg1_cont : ContinuousOn g1 (Icc (1.3900794 : ℝ) 1.3900795) :=
+      ContinuousOn.div continuousOn_const (continuousOn_const.mul hM_cont) (fun Ha hHa => by
+        have hM_pos : 0 < hartmannM Ha := lt_of_lt_of_le (by norm_num) (hartmannM_ge_three (by linarith [hHa.1]))
+        positivity)
+    have hg2_cont : ContinuousOn g2 (Icc (1.3900794 : ℝ) 1.3900795) :=
+      (continuous_const.mul (continuous_id.sub htanh_cont)).continuousOn
+    exact hg1_cont.sub hg2_cont
+  obtain ⟨Ha_star, hHa_mem, hHa_zero⟩ := intermediate_value_Icc' (by norm_num : (1.3900794 : ℝ) ≤ 1.3900795)
+    hcont ⟨hdiff1.le, hdiff0.le⟩
+  have hHa_open : Ha_star ∈ Ioo (1.3900794 : ℝ) 1.3900795 := by
+    refine ⟨lt_of_le_of_ne hHa_mem.1 ?_, lt_of_le_of_ne hHa_mem.2 ?_⟩
+    · rintro rfl; linarith
+    · rintro rfl; linarith
+  have hHa_nn : 0 ≤ Ha_star := by linarith [hHa_open.1]
+  have hEq : g1 Ha_star = g2 Ha_star := sub_eq_zero.mp hHa_zero
+  have hMin : ∀ Ha ≥ 0, Re_E Λ₁ Ha_star ≤ Re_E Λ₁ Ha := by
+    intro Ha hHa
+    have hReE_star : Re_E Λ₁ Ha_star = g1 Ha_star := by
+      unfold Re_E; change max (g1 Ha_star) (g2 Ha_star) = g1 Ha_star; rw [hEq, max_self]
+    rw [hReE_star]
+    by_cases hle : Ha ≤ Ha_star
+    · exact le_trans (hg1_anti.antitoneOn hHa hHa_nn hle) (le_max_left _ _)
+    · push Not at hle
+      rw [hEq]
+      exact le_trans (hg2_mono.monotoneOn hHa_nn hHa hle.le) (le_max_right _ _)
+  have hKmin : (0.8910524 : ℝ) ≤ (6 * Real.sqrt 2 / Real.pi ^ 2) * Re_E Λ₁ Ha_star := by
+    have hReE_star : Re_E Λ₁ Ha_star = g2 Ha_star := by
+      unfold Re_E; change max (g1 Ha_star) (g2 Ha_star) = g2 Ha_star; rw [hEq, max_self]
+    rw [hReE_star, hscale2]
+    have hsub_lt := sub_tanh_strictMonoOn (by norm_num) hHa_nn hHa_open.1
+    have hgt : 12 * Λ₁ * (1.3900794 - Real.tanh 1.3900794) / Real.pi ^ 2 <
+        12 * Λ₁ * (Ha_star - Real.tanh Ha_star) / Real.pi ^ 2 :=
+      div_lt_div_of_pos_right (mul_lt_mul_of_pos_left hsub_lt (by positivity)) (by positivity)
+    linarith
+  have hStrictMin : ∀ Ha ≥ 0, Ha ≠ Ha_star → Re_E Λ₁ Ha_star < Re_E Λ₁ Ha := by
+    intro Ha hHa hne
+    have hReE_star : Re_E Λ₁ Ha_star = g1 Ha_star := by
+      unfold Re_E; change max (g1 Ha_star) (g2 Ha_star) = g1 Ha_star; rw [hEq, max_self]
+    rw [hReE_star]
+    rcases lt_or_gt_of_ne hne with hlt | hgt
+    · exact lt_of_lt_of_le (hg1_anti hHa hHa_nn hlt) (le_max_left _ _)
+    · rw [hEq]
+      exact lt_of_lt_of_le (hg2_mono hHa_nn hHa hgt) (le_max_right _ _)
+  have hUniq : ∀ Ha' ≥ 0, g1 Ha' = g2 Ha' → Ha' = Ha_star := by
+    intro Ha' hHa'_nn hEq'
+    by_contra hne
+    rcases lt_or_gt_of_ne hne with hlt | hgt
+    · have h1 := hg1_anti hHa'_nn hHa_nn hlt
+      have h2 := hg2_mono hHa'_nn hHa_nn hlt
+      linarith
+    · have h1 := hg1_anti hHa_nn hHa'_nn hgt
+      have h2 := hg2_mono hHa_nn hHa'_nn hgt
+      linarith
+  have hKbound : ∀ Re Ha : ℝ, 0 ≤ Ha →
+      (6 * Real.sqrt 2 / Real.pi ^ 2) * Re_E Λ₁ Ha_star ≤ hartmannK Λ₁ Re Ha := by
+    intro Re Ha hHa
+    unfold hartmannK
+    have h1 : 3 * Re_E Λ₁ Ha_star ≤ max Re (3 * Re_E Λ₁ Ha) :=
+      le_trans (mul_le_mul_of_nonneg_left (hMin Ha hHa) (by norm_num)) (le_max_right _ _)
+    have h2 := mul_le_mul_of_nonneg_left h1 (by positivity : 0 ≤ 2 * Real.sqrt 2 / Real.pi ^ 2)
+    linarith [show (2 * Real.sqrt 2 / Real.pi ^ 2) * (3 * Re_E Λ₁ Ha_star) =
+      (6 * Real.sqrt 2 / Real.pi ^ 2) * Re_E Λ₁ Ha_star by ring]
+  exact ⟨Ha_star, hHa_nn, hEq, hUniq, hHa_open, hMin, hStrictMin, hKmin, hKbound⟩
+
+/-- **Theorem 3 Item (ii) large-`Ha` bound `3.87 (1 - ϱ)_+²` and `27 √2 / π²` asymptotic upper bound:**
+proves `27 √2 / π² < 3.87`, the explicit finite-`Ha` bound `f_turb - f_lam ≤ 3.87 (1 - ϱ)_+²`
+for all `Ha ≥ 3000`, and the `Ha → ∞` asymptotic upper bound with constant `27 √2 / π²`. -/
+theorem theorem3_item_ii_large_Ha {V : Type*} [AddCommGroup V] [Module ℝ V] :
+    (27 * Real.sqrt 2 / Real.pi ^ 2 < (3.87 : ℝ)) ∧
+    (∀ (F : HartmannChannelFlow V),
+      (3000 : ℝ) ≤ F.Ha →
+      F.f_turb - f_lam F.Re F.Ha ≤ (3.87 : ℝ) * (max 0 (1 - Re_E F.Λ₁ F.Ha / F.Re)) ^ 2) ∧
+    (∀ ε > 0, ∃ Ha₀ : ℝ, 0 ≤ Ha₀ ∧
+      ∀ (F : HartmannChannelFlow V),
+        Ha₀ ≤ F.Ha →
+        F.f_turb - f_lam F.Re F.Ha ≤
+          (27 * Real.sqrt 2 / Real.pi ^ 2 + ε) * (max 0 (1 - Re_E F.Λ₁ F.Ha / F.Re)) ^ 2) := by
+  have hpi_lo : (3.14159265 : ℝ) < Real.pi := by linarith [Real.pi_gt_d20]
+  have hpi_hi : Real.pi < (3.14159266 : ℝ) := by linarith [Real.pi_lt_d20]
+  have hs2_hi : Real.sqrt 2 < 1.4142136 := by rw [Real.sqrt_lt' (by norm_num)]; norm_num
+  have hconst_lt : 27 * Real.sqrt 2 / Real.pi ^ 2 < (3.86883 : ℝ) := by
+    rw [div_lt_iff₀ (by positivity)]
+    have hpi2 : (3.14159265 : ℝ) ^ 2 < Real.pi ^ 2 := by nlinarith [Real.pi_pos]
+    nlinarith [Real.sqrt_nonneg 2]
+  have hK_lower : ∀ (F : HartmannChannelFlow V),
+      (1 : ℝ) ≤ F.Ha → (1.7 : ℝ) * (F.Ha - 1) ≤ hartmannK F.Λ₁ F.Re F.Ha := by
+    intro F hHa1
+    have hK_ge : (12 * F.Λ₁ / Real.pi ^ 2) * (F.Ha - Real.tanh F.Ha) ≤ hartmannK F.Λ₁ F.Re F.Ha := by
+      unfold hartmannK
+      have h1 : 3 * (Real.sqrt 2 * F.Λ₁ * (F.Ha - Real.tanh F.Ha)) ≤ max F.Re (3 * Re_E F.Λ₁ F.Ha) :=
+        le_trans (mul_le_mul_of_nonneg_left (le_max_right _ _) (by norm_num)) (le_max_right _ _)
+      have h2 := mul_le_mul_of_nonneg_left h1 (by positivity : 0 ≤ 2 * Real.sqrt 2 / Real.pi ^ 2)
+      have hL : (2 * Real.sqrt 2 / Real.pi ^ 2) * (3 * (Real.sqrt 2 * F.Λ₁ * (F.Ha - Real.tanh F.Ha))) =
+          (12 * F.Λ₁ / Real.pi ^ 2) * (F.Ha - Real.tanh F.Ha) := by
+        have hs2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+        have hpi : Real.pi ^ 2 ≠ 0 := pow_ne_zero 2 Real.pi_ne_zero
+        field_simp; rw [hs2]; ring
+      linarith
+    have htanh_lt1 : Real.tanh F.Ha < 1 := by
+      rw [Real.tanh_eq_sinh_div_cosh, div_lt_one (Real.cosh_pos _), Real.sinh_eq, Real.cosh_eq]
+      linarith [Real.exp_pos (-F.Ha)]
+    have hcoef : (1.7 : ℝ) ≤ 12 * F.Λ₁ / Real.pi ^ 2 := by
+      rw [le_div_iff₀ (by positivity)]
+      have hpi2 : Real.pi ^ 2 < (3.141593 : ℝ) ^ 2 := by nlinarith [Real.pi_pos]
+      nlinarith [F.hΛ₁_lo]
+    have hsub_le : F.Ha - 1 ≤ F.Ha - Real.tanh F.Ha := by linarith
+    have h1 : (1.7 : ℝ) * (F.Ha - 1) ≤ (12 * F.Λ₁ / Real.pi ^ 2) * (F.Ha - Real.tanh F.Ha) :=
+      mul_le_mul hcoef hsub_le (by linarith) (by positivity)
+    linarith
+  have hpsi_le : ∀ ϱ : ℝ, frictionPsi ϱ ≤ (27 / 4 : ℝ) * (max 0 (1 - ϱ)) ^ 2 := by
+    intro ϱ
+    unfold frictionPsi
+    by_cases h1 : ϱ ≤ 1 / 3
+    · simp only [h1, ↓reduceIte]
+      have hm : 2 / 3 ≤ max 0 (1 - ϱ) := le_trans (by linarith) (le_max_right _ _)
+      nlinarith
+    · simp only [h1, ↓reduceIte]
+      by_cases h2 : ϱ < 1
+      · simp only [h2, ↓reduceIte]
+        rw [max_eq_right (show (0 : ℝ) ≤ 1 - ϱ by linarith)]
+        nlinarith [sq_nonneg (1 - ϱ)]
+      · simp only [h2, ↓reduceIte]
+        rw [max_eq_left (show 1 - ϱ ≤ (0 : ℝ) by linarith)]
+        norm_num
+  have hquad_K : ∀ (F : HartmannChannelFlow V),
+      F.f_turb - f_lam F.Re F.Ha ≤
+        (27 * Real.sqrt 2 / Real.pi ^ 2) * (1 + 1 / (2 * hartmannK F.Λ₁ F.Re F.Ha)) ^ 3 *
+          (max 0 (1 - Re_E F.Λ₁ F.Ha / F.Re)) ^ 2 := by
+    intro F
+    have hencl := (theorem3_hartmann_friction_enclosure F).2.1
+    have hK_pos : 0 < hartmannK F.Λ₁ F.Re F.Ha := lt_trans (by norm_num) (hartmannK_ge_Kmin F.hHa F.hΛ₁_lo)
+    have h1 := mul_le_mul_of_nonneg_left (hpsi_le (Re_E F.Λ₁ F.Ha / F.Re))
+      (by positivity : 0 ≤ (4 * Real.sqrt 2 / Real.pi ^ 2) * (1 + 1 / (2 * hartmannK F.Λ₁ F.Re F.Ha)) ^ 3)
+    have hrew : (4 * Real.sqrt 2 / Real.pi ^ 2) * (1 + 1 / (2 * hartmannK F.Λ₁ F.Re F.Ha)) ^ 3 *
+        ((27 / 4 : ℝ) * (max 0 (1 - Re_E F.Λ₁ F.Ha / F.Re)) ^ 2) =
+        (27 * Real.sqrt 2 / Real.pi ^ 2) * (1 + 1 / (2 * hartmannK F.Λ₁ F.Re F.Ha)) ^ 3 *
+          (max 0 (1 - Re_E F.Λ₁ F.Ha / F.Re)) ^ 2 := by ring
+    linarith
+  refine ⟨by linarith, ?_, ?_⟩
+  · intro F hHa3000
+    have hK_ge : (5000 : ℝ) ≤ hartmannK F.Λ₁ F.Re F.Ha := by
+      have := hK_lower F (by linarith)
+      linarith
+    have hinv : 1 / (2 * hartmannK F.Λ₁ F.Re F.Ha) ≤ 1 / (2 * 5000 : ℝ) :=
+      div_le_div_of_nonneg_left zero_le_one (by norm_num) (by linarith)
+    have hcube : (1 + 1 / (2 * hartmannK F.Λ₁ F.Re F.Ha)) ^ 3 ≤ (1 + 1 / (10000 : ℝ)) ^ 3 :=
+      pow_le_pow_left₀ (by positivity) (by linarith) 3
+    have hcoef : (27 * Real.sqrt 2 / Real.pi ^ 2) * (1 + 1 / (2 * hartmannK F.Λ₁ F.Re F.Ha)) ^ 3 ≤ 3.87 := by
+      have hprod := mul_le_mul hconst_lt.le hcube (by positivity) (by norm_num)
+      have hnum : (3.86883 : ℝ) * (1 + 1 / (10000 : ℝ)) ^ 3 ≤ 3.87 := by norm_num
+      linarith
+    have hq := hquad_K F
+    have hm := mul_le_mul_of_nonneg_right hcoef (sq_nonneg (max 0 (1 - Re_E F.Λ₁ F.Ha / F.Re)))
+    linarith
+  · intro ε hε
+    let K₀ : ℝ := max 1 (12 / ε)
+    have hK₀_pos : 0 < K₀ := lt_of_lt_of_le zero_lt_one (le_max_left _ _)
+    refine ⟨1 + K₀ / 1.7, by positivity, ?_⟩
+    intro F hHa
+    have hK_ge : K₀ ≤ hartmannK F.Λ₁ F.Re F.Ha := by
+      have hlow := hK_lower F (by linarith [show 0 ≤ K₀ / 1.7 by positivity])
+      have hmul : K₀ ≤ 1.7 * (F.Ha - 1) := by
+        have h1 : 1.7 * (K₀ / 1.7) = K₀ := by ring
+        linarith
+      linarith
+    have hK_ge1 : (1 : ℝ) ≤ hartmannK F.Λ₁ F.Re F.Ha := le_trans (le_max_left _ _) hK_ge
+    have hK_pos : 0 < hartmannK F.Λ₁ F.Re F.Ha := by linarith
+    set K := hartmannK F.Λ₁ F.Re F.Ha
+    have hcube_sub : (1 + 1 / (2 * K)) ^ 3 - 1 ≤ 3 / K := by
+      have hK_inv : 1 / K ≤ 1 := (div_le_one hK_pos).mpr hK_ge1
+      have hK_inv2 : 1 / K ^ 2 ≤ 1 / K := by
+        rw [div_le_div_iff₀ (sq_pos_of_pos hK_pos) hK_pos]; nlinarith
+      have hK_inv3 : 1 / K ^ 3 ≤ 1 / K := by
+        rw [div_le_div_iff₀ (pow_pos hK_pos 3) hK_pos]; nlinarith
+      have hexp : (1 + 1 / (2 * K)) ^ 3 - 1 =
+          (3 / 2 : ℝ) * (1 / K) + (3 / 4 : ℝ) * (1 / K ^ 2) + (1 / 8 : ℝ) * (1 / K ^ 3) := by
+        field_simp [hK_pos.ne']; ring
+      have h3K_eq : 3 / K = 3 * (1 / K) := by ring
+      rw [hexp, h3K_eq]; nlinarith [show 0 < 1 / K by positivity]
+    have h12K : 12 / K ≤ ε := by
+      have h1 : 12 / ε ≤ K := le_trans (le_max_right _ _) hK_ge
+      rw [div_le_iff₀ hK_pos]
+      have := (div_le_iff₀ hε).mp h1
+      linarith
+    have hcoef : (27 * Real.sqrt 2 / Real.pi ^ 2) * (1 + 1 / (2 * K)) ^ 3 ≤
+        27 * Real.sqrt 2 / Real.pi ^ 2 + ε := by
+      have h1 : (27 * Real.sqrt 2 / Real.pi ^ 2) * ((1 + 1 / (2 * K)) ^ 3 - 1) ≤ 4 * (3 / K) :=
+        mul_le_mul (by linarith) hcube_sub (by
+          have : (1 : ℝ) ≤ 1 + 1 / (2 * K) := by linarith [show 0 < 1 / (2 * K) by positivity]
+          have : (1 : ℝ) ^ 3 ≤ (1 + 1 / (2 * K)) ^ 3 := pow_le_pow_left₀ zero_le_one this 3
+          linarith) (by norm_num)
+      linarith [show 4 * (3 / K) = 12 / K by ring]
+    have hq := hquad_K F
+    have hm := mul_le_mul_of_nonneg_right hcoef (sq_nonneg (max 0 (1 - Re_E F.Λ₁ F.Ha / F.Re)))
+    linarith
+
+/-- **Theorem 3 Item (iii) high-`Re` plateau (`0.5732` and `4 √2 / π²` asymptotic upper bound):**
+proves `0.5731 < 4 √2 / π² < 0.5732`, the uniform finite-`Re` upper bound
+`f_turb ≤ f_lam + (4 √2 / π²)(1 + π² / (4 √2 Re))³`, the explicit `0.5732` plateau for
+`Re ≥ 75000`, and the `Re / Re_E(Ha) → ∞` asymptotic upper bound with constant `4 √2 / π²`. -/
+theorem theorem3_item_iii_high_Re_plateau {V : Type*} [AddCommGroup V] [Module ℝ V] :
+    ((0.5731 : ℝ) < 4 * Real.sqrt 2 / Real.pi ^ 2 ∧ 4 * Real.sqrt 2 / Real.pi ^ 2 < 0.5732) ∧
+    (∀ (F : HartmannChannelFlow V),
+      F.f_turb ≤ f_lam F.Re F.Ha +
+        (4 * Real.sqrt 2 / Real.pi ^ 2) * (1 + Real.pi ^ 2 / (4 * Real.sqrt 2 * F.Re)) ^ 3) ∧
+    (∀ (F : HartmannChannelFlow V),
+      (75000 : ℝ) ≤ F.Re → F.f_turb ≤ f_lam F.Re F.Ha + 0.5732) ∧
+    (∀ ε > 0, ∃ R₀ : ℝ, 0 < R₀ ∧
+      ∀ (F : HartmannChannelFlow V),
+        R₀ ≤ F.Re / Re_E F.Λ₁ F.Ha →
+        F.f_turb ≤ f_lam F.Re F.Ha + 4 * Real.sqrt 2 / Real.pi ^ 2 + ε) := by
+  have hpi_lo : (3.14159265 : ℝ) < Real.pi := by linarith [Real.pi_gt_d20]
+  have hpi_hi : Real.pi < (3.14159266 : ℝ) := by linarith [Real.pi_lt_d20]
+  have hs2_lo : (1.4142135 : ℝ) < Real.sqrt 2 := by rw [Real.lt_sqrt (by norm_num)]; norm_num
+  have hs2_hi : Real.sqrt 2 < 1.4142136 := by rw [Real.sqrt_lt' (by norm_num)]; norm_num
+  have hc_lo : (0.5731 : ℝ) < 4 * Real.sqrt 2 / Real.pi ^ 2 := by
+    rw [lt_div_iff₀ (by positivity)]
+    have hpi2 : Real.pi ^ 2 < (3.14159266 : ℝ) ^ 2 := by nlinarith [Real.pi_pos]
+    nlinarith
+  have hc_hi : 4 * Real.sqrt 2 / Real.pi ^ 2 < (0.5731592 : ℝ) := by
+    rw [div_lt_iff₀ (by positivity)]
+    have hpi2 : (3.14159265 : ℝ) ^ 2 < Real.pi ^ 2 := by nlinarith [Real.pi_pos]
+    nlinarith [Real.sqrt_nonneg 2]
+  have hpsi_le1 : ∀ ϱ : ℝ, frictionPsi ϱ ≤ 1 := by
+    intro ϱ
+    unfold frictionPsi
+    by_cases h1 : ϱ ≤ 1 / 3
+    · simp only [h1, ↓reduceIte]; exact le_rfl
+    · simp only [h1, ↓reduceIte]
+      by_cases h2 : ϱ < 1
+      · simp only [h2, ↓reduceIte]
+        have hid : 4 - 27 * ϱ * (1 - ϱ) ^ 2 = (3 * ϱ - 1) ^ 2 * (4 - 3 * ϱ) := by ring
+        have hnn : 0 ≤ (3 * ϱ - 1) ^ 2 * (4 - 3 * ϱ) := mul_nonneg (sq_nonneg _) (by linarith)
+        linarith
+      · simp only [h2, ↓reduceIte]; exact zero_le_one
+  have hUnif : ∀ (F : HartmannChannelFlow V),
+      F.f_turb ≤ f_lam F.Re F.Ha +
+        (4 * Real.sqrt 2 / Real.pi ^ 2) * (1 + Real.pi ^ 2 / (4 * Real.sqrt 2 * F.Re)) ^ 3 := by
+    intro F
+    have hencl := (theorem3_hartmann_friction_enclosure F).2.1
+    have hK_ge : (2 * Real.sqrt 2 / Real.pi ^ 2) * F.Re ≤ hartmannK F.Λ₁ F.Re F.Ha := by
+      unfold hartmannK
+      exact mul_le_mul_of_nonneg_left (le_max_left _ _) (by positivity)
+    have hK_pos : 0 < hartmannK F.Λ₁ F.Re F.Ha := lt_of_lt_of_le (by positivity [F.hRe]) hK_ge
+    have hinv : 1 / (2 * hartmannK F.Λ₁ F.Re F.Ha) ≤ Real.pi ^ 2 / (4 * Real.sqrt 2 * F.Re) := by
+      have hEq : 1 / (2 * ((2 * Real.sqrt 2 / Real.pi ^ 2) * F.Re)) = Real.pi ^ 2 / (4 * Real.sqrt 2 * F.Re) := by
+        have hpi : Real.pi ^ 2 ≠ 0 := pow_ne_zero 2 Real.pi_ne_zero
+        have hs2 : Real.sqrt 2 ≠ 0 := (Real.sqrt_pos.mpr (by norm_num)).ne'
+        have hRe : F.Re ≠ 0 := F.hRe.ne'
+        field_simp; ring
+      rw [← hEq]
+      exact div_le_div_of_nonneg_left zero_le_one (by positivity [F.hRe]) (by linarith)
+    have hcube : (1 + 1 / (2 * hartmannK F.Λ₁ F.Re F.Ha)) ^ 3 ≤
+        (1 + Real.pi ^ 2 / (4 * Real.sqrt 2 * F.Re)) ^ 3 :=
+      pow_le_pow_left₀ (by positivity) (by linarith) 3
+    have hstep1 : (4 * Real.sqrt 2 / Real.pi ^ 2) * frictionPsi (Re_E F.Λ₁ F.Ha / F.Re) *
+        (1 + 1 / (2 * hartmannK F.Λ₁ F.Re F.Ha)) ^ 3 ≤
+        (4 * Real.sqrt 2 / Real.pi ^ 2) * (1 + Real.pi ^ 2 / (4 * Real.sqrt 2 * F.Re)) ^ 3 := by
+      have h1 : frictionPsi (Re_E F.Λ₁ F.Ha / F.Re) * (1 + 1 / (2 * hartmannK F.Λ₁ F.Re F.Ha)) ^ 3 ≤
+          1 * (1 + Real.pi ^ 2 / (4 * Real.sqrt 2 * F.Re)) ^ 3 :=
+        mul_le_mul (hpsi_le1 _) hcube (by positivity) zero_le_one
+      have h2 := mul_le_mul_of_nonneg_left h1 (by positivity : 0 ≤ 4 * Real.sqrt 2 / Real.pi ^ 2)
+      linarith
+    linarith
+  refine ⟨⟨hc_lo, by linarith⟩, hUnif, ?_, ?_⟩
+  · intro F hRe75
+    have h1 := hUnif F
+    have hterm : Real.pi ^ 2 / (4 * Real.sqrt 2 * F.Re) ≤ (3.141593 : ℝ) ^ 2 / (4 * 1.414213 * 75000) := by
+      have hpi2 : Real.pi ^ 2 < (3.141593 : ℝ) ^ 2 := by nlinarith [Real.pi_pos]
+      exact div_le_div₀ (by norm_num) hpi2.le (by norm_num) (by nlinarith)
+    have hcube : (1 + Real.pi ^ 2 / (4 * Real.sqrt 2 * F.Re)) ^ 3 ≤
+        (1 + (3.141593 : ℝ) ^ 2 / (4 * 1.414213 * 75000)) ^ 3 :=
+      pow_le_pow_left₀ (by positivity [F.hRe]) (by linarith) 3
+    have hprod := mul_le_mul hc_hi.le hcube (by positivity [F.hRe]) (by norm_num)
+    have hnum : (0.5731592 : ℝ) * (1 + (3.141593 : ℝ) ^ 2 / (4 * 1.414213 * 75000)) ^ 3 ≤ 0.5732 := by norm_num
+    linarith
+  · intro ε hε
+    let K₀ : ℝ := max 1 (3 / ε)
+    refine ⟨4 * K₀, by positivity [show (0 : ℝ) < K₀ from lt_of_lt_of_le zero_lt_one (le_max_left _ _)], ?_⟩
+    intro F hratio
+    have hReE_pos : 0 < Re_E F.Λ₁ F.Ha := by
+      refine lt_of_lt_of_le ?_ (le_max_left _ _)
+      have hM_pos : 0 < hartmannM F.Ha := lt_of_lt_of_le (by norm_num) (hartmannM_ge_three F.hHa)
+      positivity
+    have hReE_lb : (0.89105 : ℝ) < (6 * Real.sqrt 2 / Real.pi ^ 2) * Re_E F.Λ₁ F.Ha := by
+      have hK0 := hartmannK_ge_Kmin (Re := 0) F.hHa F.hΛ₁_lo
+      unfold hartmannK at hK0
+      rw [max_eq_right (by linarith : (0 : ℝ) ≤ 3 * Re_E F.Λ₁ F.Ha)] at hK0
+      linarith [show (2 * Real.sqrt 2 / Real.pi ^ 2) * (3 * Re_E F.Λ₁ F.Ha) =
+        (6 * Real.sqrt 2 / Real.pi ^ 2) * Re_E F.Λ₁ F.Ha by ring]
+    have hK_ge : K₀ ≤ hartmannK F.Λ₁ F.Re F.Ha := by
+      have hRe_ge : 4 * K₀ * Re_E F.Λ₁ F.Ha ≤ F.Re := (le_div_iff₀ hReE_pos).mp hratio
+      have h1 : (2 * Real.sqrt 2 / Real.pi ^ 2) * (4 * K₀ * Re_E F.Λ₁ F.Ha) ≤ hartmannK F.Λ₁ F.Re F.Ha := by
+        unfold hartmannK
+        exact mul_le_mul_of_nonneg_left (le_trans hRe_ge (le_max_left _ _)) (by positivity)
+      have h2 : K₀ ≤ (2 * Real.sqrt 2 / Real.pi ^ 2) * (4 * K₀ * Re_E F.Λ₁ F.Ha) := by
+        have hrew : (2 * Real.sqrt 2 / Real.pi ^ 2) * (4 * K₀ * Re_E F.Λ₁ F.Ha) =
+            K₀ * ((4 / 3 : ℝ) * ((6 * Real.sqrt 2 / Real.pi ^ 2) * Re_E F.Λ₁ F.Ha)) := by ring
+        rw [hrew]
+        have hgt1 : (1 : ℝ) ≤ (4 / 3 : ℝ) * ((6 * Real.sqrt 2 / Real.pi ^ 2) * Re_E F.Λ₁ F.Ha) := by linarith
+        nlinarith [show (0 : ℝ) < K₀ from lt_of_lt_of_le zero_lt_one (le_max_left _ _)]
+      linarith
+    have hK_ge1 : (1 : ℝ) ≤ hartmannK F.Λ₁ F.Re F.Ha := le_trans (le_max_left _ _) hK_ge
+    have hK_pos : 0 < hartmannK F.Λ₁ F.Re F.Ha := by linarith
+    set K := hartmannK F.Λ₁ F.Re F.Ha
+    have hcube_sub : (1 + 1 / (2 * K)) ^ 3 - 1 ≤ 3 / K := by
+      have hK_inv : 1 / K ≤ 1 := (div_le_one hK_pos).mpr hK_ge1
+      have hK_inv2 : 1 / K ^ 2 ≤ 1 / K := by rw [div_le_div_iff₀ (sq_pos_of_pos hK_pos) hK_pos]; nlinarith
+      have hK_inv3 : 1 / K ^ 3 ≤ 1 / K := by rw [div_le_div_iff₀ (pow_pos hK_pos 3) hK_pos]; nlinarith
+      have hexp : (1 + 1 / (2 * K)) ^ 3 - 1 =
+          (3 / 2 : ℝ) * (1 / K) + (3 / 4 : ℝ) * (1 / K ^ 2) + (1 / 8 : ℝ) * (1 / K ^ 3) := by
+        field_simp [hK_pos.ne']; ring
+      have h3K_eq : 3 / K = 3 * (1 / K) := by ring
+      rw [hexp, h3K_eq]; nlinarith [show 0 < 1 / K by positivity]
+    have h3K : 3 / K ≤ ε := by
+      have h1 : 3 / ε ≤ K := le_trans (le_max_right _ _) hK_ge
+      rw [div_le_iff₀ hK_pos]
+      have := (div_le_iff₀ hε).mp h1
+      linarith
+    have hencl := (theorem3_hartmann_friction_enclosure F).2.1
+    have hstep1 : (4 * Real.sqrt 2 / Real.pi ^ 2) * frictionPsi (Re_E F.Λ₁ F.Ha / F.Re) * (1 + 1 / (2 * K)) ^ 3 ≤
+        (4 * Real.sqrt 2 / Real.pi ^ 2) * (1 + 1 / (2 * K)) ^ 3 := by
+      have h1 := mul_le_mul_of_nonneg_right (hpsi_le1 (Re_E F.Λ₁ F.Ha / F.Re)) (by positivity : 0 ≤ (1 + 1 / (2 * K)) ^ 3)
+      have h2 := mul_le_mul_of_nonneg_left h1 (by positivity : 0 ≤ 4 * Real.sqrt 2 / Real.pi ^ 2)
+      linarith
+    have hstep2 : (4 * Real.sqrt 2 / Real.pi ^ 2) * ((1 + 1 / (2 * K)) ^ 3 - 1) ≤ 1 * (3 / K) :=
+      mul_le_mul (by linarith) hcube_sub (by
+        have : (1 : ℝ) ≤ 1 + 1 / (2 * K) := by linarith [show 0 < 1 / (2 * K) by positivity]
+        have : (1 : ℝ) ^ 3 ≤ (1 + 1 / (2 * K)) ^ 3 := pow_le_pow_left₀ zero_le_one this 3
+        linarith) zero_le_one
     linarith
 
 end LiquidMetalMHD

@@ -354,6 +354,103 @@ theorem infimum_mono_and_concave {X C : Type*} [Nonempty X]
     have h1m : 0 ≤ 1 - lam := by linarith [hlam.2]
     nlinarith [hlam.1]
 
+/-- **General order-theoretic monotonicity and concavity of infima of concave families:**
+if `F(x, c)` is nonnegative, pointwise monotone nondecreasing in `c`, and pointwise concave along
+convex combinations (`(1 - lam) F(x, c₁) + lam F(x, c₂) ≤ F(x, c_mix)`), then
+`c ↦ inf_x F(x, c)` is monotone nondecreasing and concave. -/
+theorem infimum_mono_and_concave_of_concave {X C : Type*} [Nonempty X]
+    (F : X → C → ℝ) (hF_nonneg : ∀ x c, 0 ≤ F x c) :
+    (∀ c₁ c₂ : C, (∀ x, F x c₁ ≤ F x c₂) →
+      sInf (Set.range fun x => F x c₁) ≤ sInf (Set.range fun x => F x c₂)) ∧
+    (∀ (c₁ c₂ c_mix : C) (lam : ℝ), lam ∈ Set.Icc (0 : ℝ) 1 →
+      (∀ x, (1 - lam) * F x c₁ + lam * F x c₂ ≤ F x c_mix) →
+      (1 - lam) * sInf (Set.range fun x => F x c₁) + lam * sInf (Set.range fun x => F x c₂) ≤
+        sInf (Set.range fun x => F x c_mix)) := by
+  have hBdd : ∀ c, BddBelow (Set.range fun x => F x c) := fun c =>
+    ⟨0, by rintro _ ⟨x, rfl⟩; exact hF_nonneg x c⟩
+  constructor
+  · intro c₁ c₂ hle
+    exact le_csInf (Set.range_nonempty _) (by
+      rintro _ ⟨x, rfl⟩
+      exact le_trans (csInf_le (hBdd c₁) ⟨x, rfl⟩) (hle x))
+  · intro c₁ c₂ c_mix lam hlam hconc
+    refine le_csInf (Set.range_nonempty _) ?_
+    rintro _ ⟨x, rfl⟩
+    dsimp only
+    have h1 : sInf (Set.range fun y => F y c₁) ≤ F x c₁ := csInf_le (hBdd c₁) ⟨x, rfl⟩
+    have h2 : sInf (Set.range fun y => F y c₂) ≤ F x c₂ := csInf_le (hBdd c₂) ⟨x, rfl⟩
+    have h1m : 0 ≤ 1 - lam := by linarith [hlam.2]
+    have hlin : (1 - lam) * sInf (Set.range fun y => F y c₁) +
+        lam * sInf (Set.range fun y => F y c₂) ≤ (1 - lam) * F x c₁ + lam * F x c₂ := by
+      nlinarith [hlam.1]
+    exact le_trans hlin (hconc x)
+
+/-- **Conductance monotonicity and concavity of `J_tot` directly from Lemma 2.1 (`PrimalDualSystem`):**
+for any family `S : C → PrimalDualSystem H L` sharing a common gradient operator `G` and any
+fixed electromotive field `E_star : L`, `c ↦ (S c).J_tot E_star` is monotone nondecreasing and
+concave in the passive wall form `W_wall`. -/
+theorem PrimalDualSystem.J_tot_mono_and_concave {C : Type*}
+    (G : H →L[ℝ] L) (S : C → PrimalDualSystem H L) (hG : ∀ c, (S c).G = G)
+    (E_star : L) :
+    (∀ c₁ c₂ : C, (∀ η : H, (S c₁).W_wall η ≤ (S c₂).W_wall η) →
+      (S c₁).J_tot E_star ≤ (S c₂).J_tot E_star) ∧
+    (∀ (c₁ c₂ c_mix : C) (lam : ℝ), lam ∈ Set.Icc (0 : ℝ) 1 →
+      (∀ η : H, (1 - lam) * (S c₁).W_wall η + lam * (S c₂).W_wall η ≤ (S c_mix).W_wall η) →
+      (1 - lam) * (S c₁).J_tot E_star + lam * (S c₂).J_tot E_star ≤ (S c_mix).J_tot E_star) := by
+  let F : H → C → ℝ := fun η c => (S c).primalObj E_star η
+  have hF_nn : ∀ η c, 0 ≤ F η c := fun η c =>
+    add_nonneg (sq_nonneg _) ((S c).hB_nonneg η)
+  obtain ⟨hMono, hConc⟩ := infimum_mono_and_concave_of_concave F hF_nn
+  constructor
+  · intro c₁ c₂ hle
+    exact hMono c₁ c₂ fun η => by
+      dsimp [F, PrimalDualSystem.primalObj]
+      rw [hG c₁, hG c₂]
+      linarith [hle η]
+  · intro c₁ c₂ c_mix lam hlam hwall
+    exact hConc c₁ c₂ c_mix lam hlam fun η => by
+      dsimp [F, PrimalDualSystem.primalObj]
+      rw [hG c₁, hG c₂, hG c_mix]
+      linarith [hwall η]
+
+/-- **Joint viscous + Lemma 2.1 Joule infimum monotonicity and concavity (Theorems 2(b) and 5(a)):**
+for any nonempty admissible flow class `X`, nonnegative viscous dissipation `D_visc : X → ℝ`,
+EMF map `E_star : X → L`, and family `S : C → PrimalDualSystem H L` sharing `G`,
+`c ↦ inf_{u ∈ X} (D_visc u + (S c).J_tot (E_star u))` is monotone nondecreasing and concave in
+the passive wall bilinear form `W_wall` (without assuming `D_tot` is affine in `c`). -/
+theorem primalDual_total_infimum_mono_and_concave {X C : Type*} [Nonempty X]
+    (G : H →L[ℝ] L) (S : C → PrimalDualSystem H L) (hG : ∀ c, (S c).G = G)
+    (D_visc : X → ℝ) (hDv : ∀ u, 0 ≤ D_visc u) (E_star : X → L) :
+    let D_inf := fun c => sInf (Set.range fun u : X => D_visc u + (S c).J_tot (E_star u))
+    (∀ c₁ c₂ : C, (∀ η : H, (S c₁).W_wall η ≤ (S c₂).W_wall η) → D_inf c₁ ≤ D_inf c₂) ∧
+    (∀ (c₁ c₂ c_mix : C) (lam : ℝ), lam ∈ Set.Icc (0 : ℝ) 1 →
+      (∀ η : H, (1 - lam) * (S c₁).W_wall η + lam * (S c₂).W_wall η ≤ (S c_mix).W_wall η) →
+      (1 - lam) * D_inf c₁ + lam * D_inf c₂ ≤ D_inf c_mix) ∧
+    (∀ c_ins c c_perf : C,
+      (∀ η : H, (S c_ins).W_wall η ≤ (S c).W_wall η) →
+      (∀ η : H, (S c).W_wall η ≤ (S c_perf).W_wall η) →
+      D_inf c_ins ≤ D_inf c ∧ D_inf c ≤ D_inf c_perf) := by
+  intro D_inf
+  let F : X → C → ℝ := fun u c => D_visc u + (S c).J_tot (E_star u)
+  have hJ_nn : ∀ c E, 0 ≤ (S c).J_tot E := fun c E =>
+    le_csInf (Set.range_nonempty _) (by rintro _ ⟨η, rfl⟩; exact add_nonneg (sq_nonneg _) ((S c).hB_nonneg η))
+  have hF_nn : ∀ u c, 0 ≤ F u c := fun u c => add_nonneg (hDv u) (hJ_nn c (E_star u))
+  obtain ⟨hMono, hConc⟩ := infimum_mono_and_concave_of_concave F hF_nn
+  refine ⟨?_, ?_, ?_⟩
+  · intro c₁ c₂ hle
+    exact hMono c₁ c₂ fun u => by
+      dsimp [F]
+      linarith [(PrimalDualSystem.J_tot_mono_and_concave G S hG (E_star u)).1 c₁ c₂ hle]
+  · intro c₁ c₂ c_mix lam hlam hwall
+    exact hConc c₁ c₂ c_mix lam hlam fun u => by
+      dsimp [F]
+      have hJ := (PrimalDualSystem.J_tot_mono_and_concave G S hG (E_star u)).2 c₁ c₂ c_mix lam hlam hwall
+      linarith
+  · intro c_ins c c_perf h1 h2
+    refine ⟨hMono c_ins c fun u => ?_, hMono c c_perf fun u => ?_⟩
+    · dsimp [F]; linarith [(PrimalDualSystem.J_tot_mono_and_concave G S hG (E_star u)).1 c_ins c h1]
+    · dsimp [F]; linarith [(PrimalDualSystem.J_tot_mono_and_concave G S hG (E_star u)).1 c c_perf h2]
+
 end PrimalDual
 
 end LiquidMetalMHD

@@ -597,4 +597,183 @@ theorem theorem2_part_d_iii_conducting_converse
   rw [hL, div_le_iff₀ (by positivity)]
   linarith
 
+/-! ## Part (b) Direct Lemma 2.1 Derivation & Part (c)(i) Explicit `Ω(Ha^{3/2})` Specialization -/
+
+/-- **Theorem 2(b) directly from Lemma 2.1 (`PrimalDualSystem`):**
+given any family `S : C → PrimalDualSystem H L` sharing a common gradient map `G`, a nonempty
+admissible flow class `X` with nonnegative viscous dissipation `D_visc` and EMF `E_star`,
+`R(c) := Q_vol⁻² inf_{u ∈ X} (D_visc u + (S c).J_tot (E_star u))` is monotone nondecreasing
+and concave in the passive wall form `W_wall` (without assuming `D_tot` is affine in `c`). -/
+theorem theorem2_part_b_from_primalDual {H L X C : Type*}
+    [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+    [NormedAddCommGroup L] [InnerProductSpace ℝ L] [CompleteSpace L]
+    [Nonempty X] {Q_vol : ℝ} (hQ : 0 < Q_vol)
+    (G : H →L[ℝ] L) (S : C → PrimalDualSystem H L) (hG : ∀ c, (S c).G = G)
+    (D_visc : X → ℝ) (hDv : ∀ u, 0 ≤ D_visc u) (E_star : X → L) :
+    let R := fun c => sInf (Set.range fun u : X => D_visc u + (S c).J_tot (E_star u)) / Q_vol ^ 2
+    (∀ c₁ c₂ : C, (∀ η : H, (S c₁).W_wall η ≤ (S c₂).W_wall η) → R c₁ ≤ R c₂) ∧
+    (∀ (c₁ c₂ c_mix : C) (lam : ℝ), lam ∈ Icc (0 : ℝ) 1 →
+      (∀ η : H, (1 - lam) * (S c₁).W_wall η + lam * (S c₂).W_wall η ≤ (S c_mix).W_wall η) →
+      (1 - lam) * R c₁ + lam * R c₂ ≤ R c_mix) ∧
+    (∀ c_ins c c_perf : C,
+      (∀ η : H, (S c_ins).W_wall η ≤ (S c).W_wall η) →
+      (∀ η : H, (S c).W_wall η ≤ (S c_perf).W_wall η) →
+      R c_ins ≤ R c ∧ R c ≤ R c_perf) := by
+  intro R
+  have hQ2 : 0 < Q_vol ^ 2 := sq_pos_of_pos hQ
+  obtain ⟨hMono, hConc, hBrack⟩ := primalDual_total_infimum_mono_and_concave G S hG D_visc hDv E_star
+  refine ⟨fun c₁ c₂ hle => div_le_div_of_nonneg_right (hMono c₁ c₂ hle) hQ2.le, ?_, ?_⟩
+  · intro c₁ c₂ c_mix lam hlam hwall
+    dsimp [R]
+    have h1 := div_le_div_of_nonneg_right (hConc c₁ c₂ c_mix lam hlam hwall) hQ2.le
+    have hlhs : ((1 - lam) * sInf (Set.range fun u : X => D_visc u + (S c₁).J_tot (E_star u)) +
+        lam * sInf (Set.range fun u : X => D_visc u + (S c₂).J_tot (E_star u))) / Q_vol ^ 2 =
+        (1 - lam) * (sInf (Set.range fun u : X => D_visc u + (S c₁).J_tot (E_star u)) / Q_vol ^ 2) +
+        lam * (sInf (Set.range fun u : X => D_visc u + (S c₂).J_tot (E_star u)) / Q_vol ^ 2) := by ring
+    linarith
+  · intro c_ins c c_perf h1 h2
+    obtain ⟨hA, hB⟩ := hBrack c_ins c c_perf h1 h2
+    exact ⟨div_le_div_of_nonneg_right hA hQ2.le, div_le_div_of_nonneg_right hB hQ2.le⟩
+
+/-- `Real.coth` is strictly decreasing on `(0, ∞)`. -/
+private lemma coth_antiOn_Ioi : AntitoneOn Real.coth (Ioi 0) := by
+  intro a ha b hb hab
+  rcases eq_or_lt_of_le hab with rfl | hlt
+  · exact le_rfl
+  · have hEq : ∀ x > 0, Real.coth x = 1 + 2 / (Real.exp (2 * x) - 1) := fun x hx => by
+      rw [Real.coth_eq_cosh_div_sinh, Real.cosh_eq, Real.sinh_eq]
+      have h1 : Real.exp x * Real.exp x = Real.exp (2 * x) := by rw [← Real.exp_add]; congr 1; ring
+      have h2 : Real.exp (-x) * Real.exp x = 1 := by rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
+      have hpos : 0 < Real.exp x := Real.exp_pos x
+      have hexp : 1 < Real.exp (2 * x) := Real.one_lt_exp_iff.mpr (by linarith)
+      have hden : Real.exp (2 * x) - 1 ≠ 0 := by linarith
+      have hsh : Real.exp x - Real.exp (-x) ≠ 0 := by
+        have : Real.exp (-x) < Real.exp x := Real.exp_lt_exp.mpr (by linarith)
+        linarith
+      rw [show (Real.exp x + Real.exp (-x)) / 2 / ((Real.exp x - Real.exp (-x)) / 2) =
+          ((Real.exp x + Real.exp (-x)) * Real.exp x) / ((Real.exp x - Real.exp (-x)) * Real.exp x) by
+        field_simp]
+      rw [add_mul, sub_mul, h1, h2]
+      field_simp; ring
+    rw [hEq a ha, hEq b hb]
+    have hexp_a : 0 < Real.exp (2 * a) - 1 := sub_pos.mpr (Real.one_lt_exp_iff.mpr (by linarith [ha.out]))
+    have hle_exp : Real.exp (2 * a) - 1 ≤ Real.exp (2 * b) - 1 := by
+      linarith [Real.exp_le_exp.mpr (show 2 * a ≤ 2 * b by linarith)]
+    have hdiv := div_le_div_of_nonneg_left (show (0 : ℝ) ≤ 2 by norm_num) hexp_a hle_exp
+    linarith
+
+/-- **Theorem 2(c)(i) explicit `Ω(Ha^{3/2})` (`k_3D = Ω(Ha^{-1/2})`) high-`Ha` specialization:**
+for positive parameters/lengths and `Ha ≥ ((20/3) b² L_f L_eff)^{1/2} / a²`, choosing
+`δ = ((20/3) b² L_f L_eff)^{1/4} Ha^{-1/2} ∈ (0, a]` yields the explicit lower bound
+`C_geom · (σ B₀² U a) · Ha^{-1/2} = C_geom · (μ U a / b²) · Ha^{3/2} ≤ fringeInsulatingFloor ...`,
+where `C_geom = ((20/3) b² L_f L_eff)^{1/4} / ((4/3) L_f + 2 a coth(L_0 / a)) > 0`. -/
+theorem theorem2_part_c_i_high_Ha_scaling
+    {μ σ B0 U a b L_f L_0 L_eff : ℝ}
+    (hμ : 0 < μ) (hσ : 0 < σ) (hB0 : 0 < B0) (hU : 0 < U)
+    (ha : 0 < a) (hb : 0 < b) (hLf : 0 < L_f) (hL0 : 0 < L_0) (hLeff : 0 < L_eff)
+    (hHa_thr : ((20 / 3 : ℝ) * b ^ 2 * L_f * L_eff) ^ ((1 : ℝ) / 2) / a ^ 2 ≤
+      B0 * b * Real.sqrt (σ / μ)) :
+    let Ha := B0 * b * Real.sqrt (σ / μ)
+    let δ := ((20 / 3 : ℝ) * b ^ 2 * L_f * L_eff) ^ ((1 : ℝ) / 4) * Ha ^ (-(1 : ℝ) / 2)
+    let C_geom := ((20 / 3 : ℝ) * b ^ 2 * L_f * L_eff) ^ ((1 : ℝ) / 4) /
+      ((4 / 3 : ℝ) * L_f + 2 * a * Real.coth (L_0 / a))
+    δ ∈ Ioc (0 : ℝ) a ∧
+    0 < C_geom ∧
+    C_geom * (μ * U * a / b ^ 2) * Ha ^ ((3 : ℝ) / 2) =
+      C_geom * (σ * B0 ^ 2 * U * a) * Ha ^ (-(1 : ℝ) / 2) ∧
+    C_geom * (μ * U * a / b ^ 2) * Ha ^ ((3 : ℝ) / 2) ≤
+      fringeInsulatingFloor σ B0 U a b Ha L_f L_0 L_eff δ := by
+  intro Ha δ C_geom
+  have hHa : 0 < Ha := by dsimp [Ha]; positivity
+  have hδ_pos : 0 < δ := by dsimp [δ]; positivity
+  set A := (20 / 3 : ℝ) * b ^ 2 * L_f * L_eff
+  have hA_pos : 0 < A := by dsimp [A]; positivity
+  have hδ_sq : δ ^ 2 = A ^ ((1 : ℝ) / 2) * Ha⁻¹ := by
+    dsimp [δ, A]
+    rw [mul_pow, ← Real.rpow_natCast (A ^ ((1 : ℝ) / 4)) 2, ← Real.rpow_mul hA_pos.le,
+      ← Real.rpow_natCast (Ha ^ (-(1 : ℝ) / 2)) 2, ← Real.rpow_mul hHa.le]
+    norm_num; rw [Real.rpow_neg_one]
+  have hδ_le_a : δ ≤ a := by
+    have hsq : δ ^ 2 ≤ a ^ 2 := by
+      rw [hδ_sq, ← div_eq_mul_inv, div_le_iff₀ hHa]
+      have := (div_le_iff₀ (sq_pos_of_pos ha)).mp hHa_thr
+      dsimp [A, Ha] at *; linarith
+    exact le_of_sq_le_sq hsq ha.le
+  have hcoth_a_pos : 0 < Real.coth (L_0 / a) := by
+    rw [Real.coth_eq_cosh_div_sinh]
+    exact div_pos (Real.cosh_pos _) (Real.sinh_pos_iff.mpr (div_pos hL0 ha))
+  have hC_pos : 0 < C_geom := by dsimp [C_geom]; positivity
+  have hHa_sq : Ha ^ 2 = σ * B0 ^ 2 * b ^ 2 / μ := by
+    dsimp [Ha]; rw [mul_pow, mul_pow, Real.sq_sqrt (div_nonneg hσ.le hμ.le)]; ring
+  have hScaleEq : C_geom * (μ * U * a / b ^ 2) * Ha ^ ((3 : ℝ) / 2) =
+      C_geom * (σ * B0 ^ 2 * U * a) * Ha ^ (-(1 : ℝ) / 2) := by
+    have hpow : Ha ^ ((3 : ℝ) / 2) = Ha ^ 2 * Ha ^ (-(1 : ℝ) / 2) := by
+      rw [← Real.rpow_natCast Ha 2, ← Real.rpow_add hHa]; congr 1; norm_num
+    rw [hpow, hHa_sq]
+    have hμne : μ ≠ 0 := hμ.ne'; have hbne : b ≠ 0 := hb.ne'
+    field_simp
+  -- Bound the denominator of `fringeInsulatingFloor` by `((4/3) L_f + 2 a coth(L_0/a)) / δ`:
+  have hδ_4 : δ ^ 4 = A * Ha ^ (-2 : ℝ) := by
+    dsimp [δ]
+    rw [mul_pow, ← Real.rpow_natCast (A ^ ((1 : ℝ) / 4)) 4, ← Real.rpow_mul hA_pos.le,
+      ← Real.rpow_natCast (Ha ^ (-(1 : ℝ) / 2)) 4, ← Real.rpow_mul hHa.le]
+    norm_num
+  have h3rd : Ha ^ 2 * δ ^ 3 / (20 * b ^ 2 * L_eff) = L_f / (3 * δ) := by
+    have hmul : Ha ^ 2 * δ ^ 4 = A := by
+      rw [hδ_4, ← Real.rpow_natCast Ha 2]
+      have hpow0 : Ha ^ ((2 : ℕ) : ℝ) * (A * Ha ^ (-2 : ℝ)) = A * (Ha ^ (2 : ℝ) * Ha ^ (-2 : ℝ)) := by
+        norm_num; ring
+      rw [hpow0, ← Real.rpow_add hHa]; norm_num
+    have hδne : δ ≠ 0 := hδ_pos.ne'
+    have hbne : b ≠ 0 := hb.ne'
+    have hLne : L_eff ≠ 0 := hLeff.ne'
+    rw [div_eq_div_iff (by positivity) (by positivity)]
+    have hL : Ha ^ 2 * δ ^ 3 * (3 * δ) = 3 * (Ha ^ 2 * δ ^ 4) := by ring
+    rw [hL, hmul]; dsimp [A]; ring
+  have hmid : 2 * Real.sqrt (a / δ) * Real.coth (L_0 / Real.sqrt (a * δ)) ≤
+      (2 * a * Real.coth (L_0 / a)) / δ := by
+    have hsqrt_le : Real.sqrt (a / δ) ≤ a / δ := by
+      have hge1 : 1 ≤ a / δ := (one_le_div hδ_pos).mpr hδ_le_a
+      have hsq : Real.sqrt (a / δ) ^ 2 ≤ (a / δ) ^ 2 := by
+        rw [Real.sq_sqrt (by positivity)]; nlinarith
+      exact le_of_sq_le_sq hsq (by positivity)
+    have harg_ge : L_0 / a ≤ L_0 / Real.sqrt (a * δ) := by
+      apply div_le_div_of_nonneg_left hL0.le (by positivity)
+      have hsq : Real.sqrt (a * δ) ^ 2 ≤ a ^ 2 := by
+        rw [Real.sq_sqrt (by positivity)]; nlinarith
+      exact le_of_sq_le_sq hsq ha.le
+    have hcoth_le : Real.coth (L_0 / Real.sqrt (a * δ)) ≤ Real.coth (L_0 / a) :=
+      coth_antiOn_Ioi (div_pos hL0 ha) (div_pos hL0 (by positivity)) harg_ge
+    have hcoth_pos : 0 < Real.coth (L_0 / Real.sqrt (a * δ)) := by
+      rw [Real.coth_eq_cosh_div_sinh]
+      exact div_pos (Real.cosh_pos _) (Real.sinh_pos_iff.mpr (by positivity))
+    have hprod := mul_le_mul hsqrt_le hcoth_le hcoth_pos.le (by positivity)
+    linarith [show 2 * (a / δ * Real.coth (L_0 / a)) = 2 * a * Real.coth (L_0 / a) / δ by ring]
+  have hdenom_le : L_f / δ + 2 * Real.sqrt (a / δ) * Real.coth (L_0 / Real.sqrt (a * δ)) +
+      Ha ^ 2 * δ ^ 3 / (20 * b ^ 2 * L_eff) ≤
+      ((4 / 3 : ℝ) * L_f + 2 * a * Real.coth (L_0 / a)) / δ := by
+    rw [h3rd]
+    have hsum : L_f / δ + L_f / (3 * δ) = ((4 / 3 : ℝ) * L_f) / δ := by field_simp [hδ_pos.ne']; ring
+    have hadd : ((4 / 3 : ℝ) * L_f) / δ + (2 * a * Real.coth (L_0 / a)) / δ =
+        ((4 / 3 : ℝ) * L_f + 2 * a * Real.coth (L_0 / a)) / δ := by ring
+    linarith
+  have hdenom_pos : 0 < L_f / δ + 2 * Real.sqrt (a / δ) * Real.coth (L_0 / Real.sqrt (a * δ)) +
+      Ha ^ 2 * δ ^ 3 / (20 * b ^ 2 * L_eff) := by
+    have hcoth_pos : 0 < Real.coth (L_0 / Real.sqrt (a * δ)) := by
+      rw [Real.coth_eq_cosh_div_sinh]
+      exact div_pos (Real.cosh_pos _) (Real.sinh_pos_iff.mpr (by positivity))
+    positivity
+  refine ⟨⟨hδ_pos, hδ_le_a⟩, hC_pos, hScaleEq, ?_⟩
+  rw [hScaleEq]
+  unfold fringeInsulatingFloor
+  have hLHS_eq : C_geom * (σ * B0 ^ 2 * U * a) * Ha ^ (-(1 : ℝ) / 2) =
+      σ * B0 ^ 2 * U * a / (((4 / 3 : ℝ) * L_f + 2 * a * Real.coth (L_0 / a)) / δ) := by
+    dsimp [C_geom, δ]
+    have h1 : (4 / 3 : ℝ) * L_f + 2 * a * Real.coth (L_0 / a) ≠ 0 := by positivity
+    have h2 : A ^ ((1 : ℝ) / 4) * Ha ^ (-(1 : ℝ) / 2) ≠ 0 := by positivity
+    dsimp [A] at h2 ⊢
+    field_simp
+  rw [hLHS_eq]
+  exact div_le_div_of_nonneg_left (by positivity) hdenom_pos hdenom_le
+
 end LiquidMetalMHD

@@ -679,5 +679,92 @@ theorem theorem5_part_d_ii_divergence {R ω : ℝ} {Ω B0_vec : Vec3}
   rw [h2]
   exact h1.atTop_mul_const (inv_pos.mpr hω)
 
+/-! ## Direct Lemma 2.1 Derivation for 5(a), Rotational Conductivity Monotonicity/Concavity, and Thomson-Linked 5(d)(ii) Divergence -/
+
+/-- **Theorem 5(a) passive-form monotonicity and concavity directly from Lemma 2.1 (`PrimalDualSystem`):**
+for any family `S : C → PrimalDualSystem H L` sharing `G`, nonempty admissible velocity class `X`
+with nonnegative viscous dissipation `D_visc` and EMF `E_star`, `F_Stokes(c) := U⁻¹ inf_u (D_visc u + (S c).J_tot (E_star u))`
+is monotone nondecreasing and concave in `W_wall` at fixed `G` (without assuming `D_tot` is affine;
+that body conductivity `Σ_K` enters only through such a passive form is not formalized). -/
+theorem theorem5_part_a_translation_from_primalDual {H L X C : Type*}
+    [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+    [NormedAddCommGroup L] [InnerProductSpace ℝ L] [CompleteSpace L]
+    [Nonempty X] {U : ℝ} (hU : 0 < U)
+    (G : H →L[ℝ] L) (S : C → PrimalDualSystem H L) (hG : ∀ c, (S c).G = G)
+    (D_visc : X → ℝ) (hDv : ∀ u, 0 ≤ D_visc u) (E_star : X → L) :
+    let F_Stokes := fun c => sInf (Set.range fun u : X => D_visc u + (S c).J_tot (E_star u)) / U
+    (∀ c₁ c₂ : C, (∀ η : H, (S c₁).W_wall η ≤ (S c₂).W_wall η) → F_Stokes c₁ ≤ F_Stokes c₂) ∧
+    (∀ (c₁ c₂ c_mix : C) (lam : ℝ), lam ∈ Icc (0 : ℝ) 1 →
+      (∀ η : H, (1 - lam) * (S c₁).W_wall η + lam * (S c₂).W_wall η ≤ (S c_mix).W_wall η) →
+      (1 - lam) * F_Stokes c₁ + lam * F_Stokes c₂ ≤ F_Stokes c_mix) := by
+  intro F_Stokes
+  obtain ⟨hMono, hConc, _⟩ := primalDual_total_infimum_mono_and_concave G S hG D_visc hDv E_star
+  refine ⟨fun c₁ c₂ hle => div_le_div_of_nonneg_right (hMono c₁ c₂ hle) hU.le, ?_⟩
+  intro c₁ c₂ c_mix lam hlam hwall
+  dsimp [F_Stokes]
+  have h1 := div_le_div_of_nonneg_right (hConc c₁ c₂ c_mix lam hlam hwall) hU.le
+  have hlhs : ((1 - lam) * sInf (Set.range fun u : X => D_visc u + (S c₁).J_tot (E_star u)) +
+      lam * sInf (Set.range fun u : X => D_visc u + (S c₂).J_tot (E_star u))) / U =
+      (1 - lam) * (sInf (Set.range fun u : X => D_visc u + (S c₁).J_tot (E_star u)) / U) +
+      lam * (sInf (Set.range fun u : X => D_visc u + (S c₂).J_tot (E_star u)) / U) := by ring
+  linarith
+
+/-- **Theorem 5(a) rotational orbit-average conductivity monotonicity and concavity:**
+if for each instant `t > 0`, the fixed-orientation Stokes torque `τ_Stokes_t t c` is monotone
+nondecreasing and concave in conductivity data `c`, then its orbit average `τ_orbit c` along
+any positive sequence `T_k > 0` inherits monotonicity and concavity in `c`. -/
+theorem theorem5_part_a_rotation_conductivity {C : Type*}
+    (T : ℕ → ℝ) (hT : ∀ k, 0 < T k)
+    (τ_Stokes_t : ℝ → C → ℝ) (τ_orbit : C → ℝ)
+    (hτ_int : ∀ c k, IntegrableOn (fun t => τ_Stokes_t t c) (Ioc 0 (T k)) volume)
+    (hτ_avg : ∀ c, Tendsto (fun k => (∫ t in Ioc 0 (T k), τ_Stokes_t t c) / T k) atTop (nhds (τ_orbit c))) :
+    (∀ c₁ c₂ : C, (∀ t > 0, τ_Stokes_t t c₁ ≤ τ_Stokes_t t c₂) → τ_orbit c₁ ≤ τ_orbit c₂) ∧
+    (∀ (c₁ c₂ c_mix : C) (lam : ℝ), lam ∈ Icc (0 : ℝ) 1 →
+      (∀ t > 0, (1 - lam) * τ_Stokes_t t c₁ + lam * τ_Stokes_t t c₂ ≤ τ_Stokes_t t c_mix) →
+      (1 - lam) * τ_orbit c₁ + lam * τ_orbit c₂ ≤ τ_orbit c_mix) := by
+  constructor
+  · intro c₁ c₂ hle
+    refine le_of_tendsto_of_tendsto (hτ_avg c₁) (hτ_avg c₂) (Eventually.of_forall fun k => ?_)
+    have hint := setIntegral_mono_on (hτ_int c₁ k) (hτ_int c₂ k) measurableSet_Ioc (fun t ht => hle t ht.1)
+    exact div_le_div_of_nonneg_right hint (hT k).le
+  · intro c₁ c₂ c_mix lam hlam hconc
+    have hcomb_lim : Tendsto (fun k =>
+        (1 - lam) * ((∫ t in Ioc 0 (T k), τ_Stokes_t t c₁) / T k) +
+        lam * ((∫ t in Ioc 0 (T k), τ_Stokes_t t c₂) / T k))
+        atTop (nhds ((1 - lam) * τ_orbit c₁ + lam * τ_orbit c₂)) :=
+      ((hτ_avg c₁).const_mul (1 - lam)).add ((hτ_avg c₂).const_mul lam)
+    refine le_of_tendsto_of_tendsto hcomb_lim (hτ_avg c_mix) (Eventually.of_forall fun k => ?_)
+    have hInt_comb : IntegrableOn (fun t => (1 - lam) * τ_Stokes_t t c₁ + lam * τ_Stokes_t t c₂)
+        (Ioc 0 (T k)) volume :=
+      ((hτ_int c₁ k).const_mul (1 - lam)).add ((hτ_int c₂ k).const_mul lam)
+    have hint := setIntegral_mono_on hInt_comb (hτ_int c_mix k) measurableSet_Ioc
+      (fun t ht => hconc t ht.1)
+    rw [integral_add ((hτ_int c₁ k).const_mul _) ((hτ_int c₂ k).const_mul _),
+      integral_const_mul, integral_const_mul] at hint
+    have hdiv := div_le_div_of_nonneg_right hint (hT k).le
+    have hL : (1 - lam) * ((∫ t in Ioc 0 (T k), τ_Stokes_t t c₁) / T k) +
+        lam * ((∫ t in Ioc 0 (T k), τ_Stokes_t t c₂) / T k) =
+        ((1 - lam) * (∫ t in Ioc 0 (T k), τ_Stokes_t t c₁) +
+          lam * (∫ t in Ioc 0 (T k), τ_Stokes_t t c₂)) / T k := by ring
+    linarith
+
+/-- **Theorem 5(d)(ii) `σ_K → ∞` linear torque lower bound and divergence directly from the
+3D ball Thomson dual integral (`hThomson`)** — eliminating the separate `hFloor` hypothesis by
+invoking `sphereEddyCurrent_exact_thomson_integral` directly. -/
+theorem theorem5_part_d_ii_divergence_of_thomson {R ω : ℝ} {Ω B0_vec : Vec3}
+    (hR : 0 < R) (hω : 0 < ω) (hCross : cross3 Ω B0_vec ≠ 0)
+    (τ_D : ℝ → ℝ)
+    (hThomson : ∀ σ_K > 0,
+      2 * (∫ r in Metric.ball (0 : Vec3) R, ⟪sphereEddyCurrent σ_K Ω B0_vec r, sphereRotEMF Ω B0_vec r⟫) -
+        (1 / σ_K) * (∫ r in Metric.ball (0 : Vec3) R, ‖sphereEddyCurrent σ_K Ω B0_vec r‖ ^ 2) ≤
+        τ_D σ_K * ω) :
+    (∀ σ_K > 0, ((2 * Real.pi / 15) * R ^ 5 * ‖cross3 Ω B0_vec‖ ^ 2 / ω) * σ_K ≤ τ_D σ_K) ∧
+    Tendsto (fun σ_K => τ_D σ_K * ω) atTop atTop ∧ Tendsto τ_D atTop atTop := by
+  apply theorem5_part_d_ii_divergence hR hω hCross τ_D
+  intro σ_K hσK
+  have hexact := sphereEddyCurrent_exact_thomson_integral hσK hR.le Ω B0_vec
+  have ht := hThomson σ_K hσK
+  linarith
+
 end LiquidMetalMHD
 

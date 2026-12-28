@@ -15,9 +15,9 @@ public import LiquidMetalMHD.Paper.Statements
 /-!
 # LiquidMetalMHD — Root Library Module
 
-Machine-checked Lean 4 (`v4.37.1`) formalization of 32 compared statements drawn from
-Lemma 2.1 and Theorems 1–5 of *Magnetic Fields Enforce a Drag Floor for Every Shape Moving
-Along Them Through Liquid Metal* (version 1).
+Machine-checked Lean 4 (`v4.37.1`) formalization of 46 compared statements drawn from
+Lemma 2.1, Remark 1.1, and Theorems 1–5 of *Magnetic Fields Enforce a Drag Floor for Every Shape Moving
+Along Them Through Liquid Metal* (version 1, v2 release).
 -/
 
 @[expose] public section

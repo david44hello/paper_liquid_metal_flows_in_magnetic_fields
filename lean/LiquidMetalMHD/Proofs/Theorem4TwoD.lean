@@ -2,6 +2,7 @@
 module
 
 public import LiquidMetalMHD.Defs
+public import LiquidMetalMHD.Proofs.AnalyticFoundations
 
 /-!
 # LiquidMetalMHD.Proofs.Theorem4TwoD — Conditional Instantaneous Modal Bounds and 1D Profile Sharpness (Theorem 4)
@@ -925,5 +926,143 @@ theorem theorem4_part_b_noslip_2dization {ιw ιt : Type*} (S : NoSlip2DizationS
         nlinarith [show 0 ≤ (1 / (S.σ * S.B0 ^ 2)) * S.ε_J_0 by positivity [S.hε_J0]]
       linarith
     · exact mul_le_mul_of_nonneg_left S.hAllocJoule hC_nn
+
+/-- **Construct a `CrushingModalSnapshot` directly from actual `C¹` complex horizontal Fourier
+modes `w_hat : ι → ℝ → ℂ` vanishing at `±H`:** discharges `hVolLeSup`, `hFTC`, and `hPoincare`
+automatically from `ftc_trace_sup_sq_le_complex` and `poincare_1d_dirichlet_complex` (in
+`AnalyticFoundations.lean`). -/
+def mkCrushingModalSnapshotOfC1 {ι : Type*}
+    {H μ σ B0 θ : ℝ} (hH : 0 < H) (hμ : 0 < μ) (hσ : 0 < σ) (hB0 : 0 < B0)
+    (hθ : θ ∈ Ico 0 (Real.pi / 2))
+    (kx k : ι → ℝ) (hk : ∀ i, 0 < k i)
+    (w_hat dw_hat : ι → ℝ → ℂ)
+    (hw_deriv : ∀ i, ∀ z ∈ Icc (-H) H, HasDerivAt (w_hat i) (dw_hat i z) z)
+    (hdw_cont : ∀ i, ContinuousOn (dw_hat i) (Icc (-H) H))
+    (hw_negH : ∀ i, w_hat i (-H) = 0) (hw_posH : ∀ i, w_hat i H = 0)
+    (ε_inst : ℝ) (hε : 0 ≤ ε_inst)
+    (hSumSup : Summable fun i => sSup ((fun z => ‖w_hat i z‖ ^ 2) '' Icc (-H) H))
+    (hSumVol : Summable fun i => (1 / (2 * H)) * ∫ z in (-H)..H, ‖w_hat i z‖ ^ 2)
+    (hSumDiss : Summable fun i =>
+      μ * k i ^ 2 * ((1 / (2 * H)) * ∫ z in (-H)..H, ‖w_hat i z‖ ^ 2) +
+        (σ * B0 ^ 2 * (Real.cos θ) ^ 2 / k i ^ 2) *
+          ((1 / (2 * H)) * ∫ z in (-H)..H,
+            ‖Complex.exp (Complex.I * ((kx i * Real.tan θ * z : ℝ) : ℂ)) *
+              (dw_hat i z + Complex.I * ((kx i * Real.tan θ : ℝ) : ℂ) * w_hat i z)‖ ^ 2))
+    (hDissFloor :
+      (∑' i, (μ * k i ^ 2 * ((1 / (2 * H)) * ∫ z in (-H)..H, ‖w_hat i z‖ ^ 2) +
+        (σ * B0 ^ 2 * (Real.cos θ) ^ 2 / k i ^ 2) *
+          ((1 / (2 * H)) * ∫ z in (-H)..H,
+            ‖Complex.exp (Complex.I * ((kx i * Real.tan θ * z : ℝ) : ℂ)) *
+              (dw_hat i z + Complex.I * ((kx i * Real.tan θ : ℝ) : ℂ) * w_hat i z)‖ ^ 2))) ≤ ε_inst) :
+    CrushingModalSnapshot ι :=
+  let wtilde : ι → ℝ → ℂ := fun i => unimodularGauge (kx i) θ (w_hat i)
+  let dwtilde : ι → ℝ → ℂ := fun i z =>
+    Complex.exp (Complex.I * ((kx i * Real.tan θ * z : ℝ) : ℂ)) *
+      (dw_hat i z + Complex.I * ((kx i * Real.tan θ : ℝ) : ℂ) * w_hat i z)
+  have hwtilde_norm : ∀ i z, ‖wtilde i z‖ = ‖w_hat i z‖ := fun i z => by
+    dsimp [wtilde, unimodularGauge]
+    rw [norm_mul, Complex.norm_exp]; simp [Complex.mul_re]
+  have hwtilde_deriv : ∀ i, ∀ z ∈ Icc (-H) H, HasDerivAt (wtilde i) (dwtilde i z) z := fun i z hz => by
+    have hlin : HasDerivAt (fun t : ℝ => Complex.I * ((kx i * Real.tan θ * t : ℝ) : ℂ))
+        (Complex.I * ((kx i * Real.tan θ : ℝ) : ℂ)) z := by
+      have h1 : HasDerivAt (fun t : ℝ => kx i * Real.tan θ * t) (kx i * Real.tan θ) z := by
+        simpa using (hasDerivAt_id z).const_mul (kx i * Real.tan θ)
+      exact (h1.ofReal_comp).const_mul Complex.I
+    convert hlin.cexp.mul (hw_deriv i z hz) using 1
+    · ext t; rfl
+    · ring
+  have hdwtilde_cont : ∀ i, ContinuousOn (dwtilde i) (Icc (-H) H) := fun i => by
+    have hw_cont : ContinuousOn (w_hat i) (Icc (-H) H) :=
+      fun z hz => (hw_deriv i z hz).continuousAt.continuousWithinAt
+    have hexp_cont : Continuous fun z : ℝ => Complex.exp (Complex.I * ((kx i * Real.tan θ * z : ℝ) : ℂ)) := by
+      fun_prop
+    exact hexp_cont.continuousOn.mul ((hdw_cont i).add (continuousOn_const.mul hw_cont))
+  have hwtilde_negH : ∀ i, wtilde i (-H) = 0 := fun i => by
+    simp [wtilde, unimodularGauge, hw_negH i]
+  have hwtilde_posH : ∀ i, wtilde i H = 0 := fun i => by
+    simp [wtilde, unimodularGauge, hw_posH i]
+  { H := H, μ := μ, σ := σ, B0 := B0, θ := θ,
+    hH := hH, hμ := hμ, hσ := hσ, hB0 := hB0, hθ := hθ,
+    k := k, hk := hk,
+    wSupSq := fun i => sSup ((fun z => ‖w_hat i z‖ ^ 2) '' Icc (-H) H),
+    hwSupSq := fun i => by
+      have hftc := ftc_trace_sup_sq_le_complex hH (hwtilde_deriv i) (hdwtilde_cont i)
+        (hwtilde_negH i) (hwtilde_posH i)
+      have hvol_nn : 0 ≤ (1 / (2 * H)) * ∫ z in (-H)..H, ‖wtilde i z‖ ^ 2 :=
+        mul_nonneg (by positivity) (intervalIntegral.integral_nonneg (by linarith) (fun z _ => sq_nonneg _))
+      have heq : ((fun z => ‖w_hat i z‖ ^ 2) '' Icc (-H) H) =
+          ((fun z => ‖wtilde i z‖ ^ 2) '' Icc (-H) H) := by
+        ext y; simp [hwtilde_norm]
+      rw [heq]; exact le_trans hvol_nn hftc.2.2,
+    wVolSq := fun i => (1 / (2 * H)) * ∫ z in (-H)..H, ‖w_hat i z‖ ^ 2,
+    hwVolSq := fun i =>
+      mul_nonneg (by positivity) (intervalIntegral.integral_nonneg (by linarith) (fun z _ => sq_nonneg _)),
+    dwVolSq := fun i => (1 / (2 * H)) * ∫ z in (-H)..H, ‖dwtilde i z‖ ^ 2,
+    hdwVolSq := fun i =>
+      mul_nonneg (by positivity) (intervalIntegral.integral_nonneg (by linarith) (fun z _ => sq_nonneg _)),
+    ε_inst := ε_inst, hε := hε,
+    hVolLeSup := fun i => by
+      have hftc := ftc_trace_sup_sq_le_complex hH (hwtilde_deriv i) (hdwtilde_cont i)
+        (hwtilde_negH i) (hwtilde_posH i)
+      have h1 : (∫ z in (-H)..H, ‖w_hat i z‖ ^ 2) = ∫ z in (-H)..H, ‖wtilde i z‖ ^ 2 := by
+        congr 1; ext z; rw [hwtilde_norm]
+      have h2 : ((fun z => ‖w_hat i z‖ ^ 2) '' Icc (-H) H) =
+          ((fun z => ‖wtilde i z‖ ^ 2) '' Icc (-H) H) := by
+        ext y; simp [hwtilde_norm]
+      rw [h1, h2]; exact hftc.2.2,
+    hFTC := fun i => by
+      have hftc := ftc_trace_sup_sq_le_complex hH (hwtilde_deriv i) (hdwtilde_cont i)
+        (hwtilde_negH i) (hwtilde_posH i)
+      have h1 : (∫ z in (-H)..H, ‖w_hat i z‖ ^ 2) = ∫ z in (-H)..H, ‖wtilde i z‖ ^ 2 := by
+        congr 1; ext z; rw [hwtilde_norm]
+      have h2 : ((fun z => ‖w_hat i z‖ ^ 2) '' Icc (-H) H) =
+          ((fun z => ‖wtilde i z‖ ^ 2) '' Icc (-H) H) := by
+        ext y; simp [hwtilde_norm]
+      rw [h1, h2]; exact hftc.2.1,
+    hPoincare := fun i => by
+      have hp := poincare_1d_dirichlet_complex (by linarith : -H < H)
+        (hwtilde_deriv i) (hdwtilde_cont i) (hwtilde_negH i) (hwtilde_posH i)
+      have h1 : (∫ z in (-H)..H, ‖w_hat i z‖ ^ 2) = ∫ z in (-H)..H, ‖wtilde i z‖ ^ 2 := by
+        congr 1; ext z; rw [hwtilde_norm]
+      rw [h1]
+      have hlen : H - -H = 2 * H := by ring
+      rw [hlen, div_pow, mul_pow, show (2 : ℝ) ^ 2 = 4 by norm_num] at hp
+      have hmul := mul_le_mul_of_nonneg_left hp (by positivity : 0 ≤ 1 / (2 * H))
+      linarith,
+    hSumSup := hSumSup, hSumVol := hSumVol, hSumDiss := hSumDiss, hDissFloor := hDissFloor }
+
+/-- **Theorem 4(a) directly on `C¹` complex modal profiles vanishing at `±H`:**
+discharges `hVolLeSup`, `hFTC`, and `hPoincare` completely using `mkCrushingModalSnapshotOfC1`. -/
+theorem theorem4_part_a_C1_modes {ι : Type*}
+    {H μ σ B0 θ : ℝ} (hH : 0 < H) (hμ : 0 < μ) (hσ : 0 < σ) (hB0 : 0 < B0)
+    (hθ : θ ∈ Ico 0 (Real.pi / 2))
+    (kx k : ι → ℝ) (hk : ∀ i, 0 < k i)
+    (w_hat dw_hat : ι → ℝ → ℂ)
+    (hw_deriv : ∀ i, ∀ z ∈ Icc (-H) H, HasDerivAt (w_hat i) (dw_hat i z) z)
+    (hdw_cont : ∀ i, ContinuousOn (dw_hat i) (Icc (-H) H))
+    (hw_negH : ∀ i, w_hat i (-H) = 0) (hw_posH : ∀ i, w_hat i H = 0)
+    (ε_inst : ℝ) (hε : 0 ≤ ε_inst)
+    (hSumSup : Summable fun i => sSup ((fun z => ‖w_hat i z‖ ^ 2) '' Icc (-H) H))
+    (hSumVol : Summable fun i => (1 / (2 * H)) * ∫ z in (-H)..H, ‖w_hat i z‖ ^ 2)
+    (hSumDiss : Summable fun i =>
+      μ * k i ^ 2 * ((1 / (2 * H)) * ∫ z in (-H)..H, ‖w_hat i z‖ ^ 2) +
+        (σ * B0 ^ 2 * (Real.cos θ) ^ 2 / k i ^ 2) *
+          ((1 / (2 * H)) * ∫ z in (-H)..H,
+            ‖Complex.exp (Complex.I * ((kx i * Real.tan θ * z : ℝ) : ℂ)) *
+              (dw_hat i z + Complex.I * ((kx i * Real.tan θ : ℝ) : ℂ) * w_hat i z)‖ ^ 2))
+    (hDissFloor :
+      (∑' i, (μ * k i ^ 2 * ((1 / (2 * H)) * ∫ z in (-H)..H, ‖w_hat i z‖ ^ 2) +
+        (σ * B0 ^ 2 * (Real.cos θ) ^ 2 / k i ^ 2) *
+          ((1 / (2 * H)) * ∫ z in (-H)..H,
+            ‖Complex.exp (Complex.I * ((kx i * Real.tan θ * z : ℝ) : ℂ)) *
+              (dw_hat i z + Complex.I * ((kx i * Real.tan θ : ℝ) : ℂ) * w_hat i z)‖ ^ 2))) ≤ ε_inst) :
+    let Ha := B0 * H * Real.sqrt (σ / μ)
+    (∑' i, sSup ((fun z => ‖w_hat i z‖ ^ 2) '' Icc (-H) H)) ≤
+      (H ^ 2 / (μ * Ha * Real.cos θ)) * ε_inst ∧
+    (∑' i, (1 / (2 * H)) * ∫ z in (-H)..H, ‖w_hat i z‖ ^ 2) ≤
+      (H ^ 2 / (Real.pi * μ * Ha * Real.cos θ)) * ε_inst :=
+  theorem4_part_a_vertical_crushing
+    (mkCrushingModalSnapshotOfC1 hH hμ hσ hB0 hθ kx k hk w_hat dw_hat hw_deriv hdw_cont
+      hw_negH hw_posH ε_inst hε hSumSup hSumVol hSumDiss hDissFloor)
 
 end LiquidMetalMHD

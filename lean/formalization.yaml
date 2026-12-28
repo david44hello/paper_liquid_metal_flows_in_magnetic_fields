@@ -4,46 +4,59 @@ project:
     Conditional variational reductions and analytic foundations for 3D liquid-metal MHD
     convection, duct resistance, Hartmann friction, 2D-ization, and obstacle drag
   description: >-
-    Thirty-two compared declarations proving selected standalone results and conditional
-    reductions drawn from Lemma 2.1 and Theorems 1 through 5 of "Magnetic Fields Enforce a Drag
-    Floor for Every Shape Moving Along Them Through Liquid Metal" (version 1). Theorems 1 through
-    5 remain unproved in their full paper form. Nine declarations are standalone Hilbert-space,
-    algebraic, calculus, ODE, or explicit arithmetic statements (the two for Lemma 2.1 hold for
-    any PrimalDualSystem, whose joint coercivity is a structure field), while twenty-three
-    declarations are conditional reductions using explicit typed hypotheses and five further
-    abstract structures that assume governing 3D PDE balances and combined paper-derived
-    intermediate PDE, variational, modal, and boundary-layer estimates (derived in the paper
-    using classical inequalities). (1) Lemma 2.1 proves the abstract coercive Hilbert-space
-    Lax-Milgram primal-dual characterization, Legendre wall conjugate, wall-free Cauchy-Schwarz
-    floor, and convexity of J_tot on PrimalDualSystem H L. (2) Theorem 1 proves the pointwise
-    unimodular-gauge derivative identity, 2D roll cross-product cancellation and
-    insulating-endwall cutoff estimate, boundary-matrix ordering 0 < M_01 < M_00 and
-    nonnegativity of M_00 h_B(z') - M_01 h_B(1 - z'), and conditional reductions for the
-    conducting-box modal bound, conduction lockout (together with Ra_c^FS(0) = (27/4) pi^4),
-    discrete-lattice quadratic barrier, vertical/oblique/finite-Pr Nusselt ceilings, and a
-    separate bounded-operator oblique modal estimate. (3) Theorem 2 proves, given the energy
-    inequality hEnergy, the trajectory-averaged duct resistance floor (with no Jensen step) and
-    supplied-minimizer normalization, plus standalone abstract infimum order/concavity/bracket,
-    certified Hunt-jet constants C_1 <= 0.9269 and C_2 <= 0.3607 (given hTrial), standalone
-    explicit arithmetic strip certification Delta = 8 b Ha^(-1/2), and conditional fringing,
-    overshoot, and converse bounds. (4) Theorem 3 proves the conditional two-sided Hartmann
-    channel friction enclosure, item (i) (laminar collapse for Re <= Re_E(Ha)), the global
-    quadratic part of item (ii) (14.73(1 - rho)_+^2), and pointwise K > 0.89105 for any
-    HartmannChannelFlow V (with a separate library proof certifying a zero j_01 of J_0 in
-    (2.404825, 2.404826) and excluding positive zeros on [0, 2.404825]). (5) Theorem 4 proves
-    conditional instantaneous modal crushing and no-slip 3D-departure bounds, and standalone 1D
-    vertical-profile sharpness via explicit real profiles g_alpha(u) = sinh(alpha u)/sinh(alpha H)
-    (asymptotic 1/2) and w(z) = cos(pi z/(2 H)) (exact 1/pi) with exact Mathlib Lebesgue
-    integrals. (6) Theorem 5 proves, given the energy inequalities, hInst, hStampacchia,
-    hUpper/hLower, embed/hLe, hThomson, and hFloor, the trajectory-averaged translation drag
-    floor, orbit-averaged rotation torque floor (for omega > 0, along any sequence T_k > 0 with
-    convergent integrable averages), scalar AM-GM and eps -> 0 Ludford reduction, flat-disk sum, abstract
-    infimum monotonicity, literal 3D Lebesgue ball integration for the conducting-sphere torque
-    floor (2 pi / 15) sigma_K omega B_0^2 R^5 sin^2(alpha), and formal linear divergence, plus
-    standalone algebraic cancellation for a 2D streamfunction gradient written in R^3 and
-    rotational EMF curl components computed from values at the basis vectors. The only kernel
-    axioms used by the 32 proofs are propext, Classical.choice, and Quot.sound (zero custom
-    axioms); mathematical hypotheses are explicit in the declarations.
+    Forty-six compared declarations (v2 release) proving selected standalone results and
+    conditional reductions drawn from Lemma 2.1, Remark 1.1, and Theorems 1 through 5 of
+    "Magnetic Fields Enforce a Drag Floor for Every Shape Moving Along Them Through Liquid
+    Metal" (version 1). Theorems 1 through 5 remain unproved in their full PDE paper form.
+    Nineteen declarations are standalone Hilbert-space, algebraic, calculus, ODE,
+    measure-theoretic, or explicit arithmetic statements (including sharp 1D Dirichlet Poincare
+    on C^1 complex functions, tight first positive zero certification of J_0, integrated C^1
+    unimodular modal floor, strict pointwise comparison 0 < G_NS < G_FS with clamped BCs for
+    the closed formulas, Remark 1.1 crossover, direct Lemma 2.1 passive-form
+    monotonicity/concavity for ducts and translating bodies (at fixed G; body-conductivity
+    Sigma_K representation as a passive form is not formalized), explicit Omega(Ha^(3/2)) high-Ha
+    fringing specialization, unique Hartmann crossing Ha_* and global K_min >= 0.8910524, 1D
+    vertical-profile sharpness, and orbit-average transfer of assumed pointwise monotonicity
+    and concavity at each orientation (without establishing them for physical torque);
+    the Lemma 2.1 and PrimalDualSystem declarations hold for any PrimalDualSystem, whose joint
+    coercivity is a structure field), while twenty-seven declarations are conditional reductions
+    using explicit typed hypotheses and five further abstract structures that assume governing
+    3D PDE balances and combined paper-derived intermediate PDE, variational, modal, and
+    boundary-layer estimates. (1) Analytic foundations prove the sharp 1D Dirichlet Poincare
+    inequality on C^1 complex functions and certify every first positive zero j_01 of J_0 in
+    (2.40482555, 2.40482556) with 1.44579648 < j_01^2/4 < 1.44579650. (2) Lemma 2.1 proves the
+    abstract coercive Hilbert-space Lax-Milgram primal-dual characterization, Legendre wall
+    conjugate, wall-free Cauchy-Schwarz floor, and convexity of J_tot on PrimalDualSystem H L.
+    (3) Theorem 1 and Remark 1.1 prove the pointwise and integrated C^1 unimodular-gauge modal
+    floor, 2D roll cross-product cancellation and insulating-endwall cutoff estimate,
+    boundary-matrix ordering, strict pointwise 0 < G_NS(z, z') < G_FS(z, z') with clamped BCs
+    for the closed formulas, exact Remark 1.1 crossover (1.66 <= Ra Q^(-3/4) <= 971 vs >= 972), and conditional
+    reductions for the conducting-box modal bound, conduction lockout (with Ra_c^FS(0) =
+    (27/4) pi^4), discrete-lattice quadratic barrier, vertical/oblique/finite-Pr Nusselt
+    ceilings, and a separate bounded-operator oblique modal estimate. (4) Theorem 2 proves
+    trajectory-averaged duct resistance floor (given hEnergy), abstract and direct Lemma 2.1
+    conductance monotonicity/concavity/bracket, conditional fringing-field bounds plus explicit
+    Omega(Ha^(3/2)) high-Ha specialization, Hunt-jet primal ceiling with certified C_1 <= 0.9269
+    and C_2 <= 0.3607, explicit strip Delta = 8 b Ha^(-1/2) certification, and overshoot and
+    converse bounds. (5) Theorem 3 proves the conditional two-sided Hartmann friction enclosure,
+    item (i), global quadratic 14.73(1-rho)_+^2, pointwise K > 0.89105, standalone unique
+    crossing Ha_* in (1.3900794, 1.3900795) with global minimum K_min >= 0.8910524, large-Ha
+    item (ii) bound 3.87(1-rho)_+^2 (Ha >= 3000) and 27 sqrt(2)/pi^2 asymptotic upper bound,
+    and high-Re item (iii) excess bound f_turb - f_lam <= 0.5732 (Re >= 75000) and
+    f_turb - f_lam <= 4 sqrt(2)/pi^2 + eps asymptotic upper bound. (6) Theorem 4 proves
+    conditional instantaneous modal crushing bounds both on CrushingModalSnapshot and directly
+    on C^1 complex modes (discharging hVolLeSup, hFTC, hPoincare), 1D vertical-profile sharpness
+    with exact Mathlib Lebesgue integrals, and conditional no-slip 3D-departure bounds.
+    (7) Theorem 5 proves trajectory-averaged translation drag floor, direct Lemma 2.1
+    passive-form monotonicity/concavity at fixed G (body conductivity Sigma_K representation
+    not formalized), orbit-averaged rotation torque floor and orbit-average transfer of assumed
+    pointwise monotonicity/concavity at each orientation (not established for physical torque),
+    scalar Ludford reduction, flat-disk sum,
+    abstract domain monotonicity, algebraic 2D streamfunction cancellation and EMF curl,
+    literal 3D ball Lebesgue integration for the conducting-sphere torque floor, and linear
+    sigma_K -> infinity divergence both from hFloor and directly from the 3D ball Thomson
+    integral. The only kernel axioms used by all 46 proofs are propext, Classical.choice, and
+    Quot.sound (zero custom axioms); mathematical hypotheses are explicit in the declarations.
   authors: [Dave Goel]
   license: "All rights reserved."
   responsible_maintainers: [Dave Goel]
@@ -58,21 +71,20 @@ sources:
   location: https://doi.org/10.5281/zenodo.25701222
   relationship: formalizes
   note: >-
-    Preprint, December 28, 2026 (00:55 UTC). The formalization follows version 1
-    (doi:10.5281/zenodo.25701223) and proves 32 compared declarations (9 standalone results and
-    23 conditional reductions) drawn from Lemma 2.1 and Theorems 1-5; Theorems 1-5 remain
-    unproved in their full paper form.
+    Preprint, December 28, 2026 (00:55 UTC). This v2 formalization follows version 1
+    (doi:10.5281/zenodo.25701223) and proves 46 compared declarations (19 standalone results and
+    27 conditional reductions) drawn from Lemma 2.1, Remark 1.1, and Theorems 1-5; Theorems 1-5
+    remain unproved in their full PDE paper form.
 - title: "Partial Differential Equations"
   authors: [Lawrence C. Evans]
   id: "ISBN:978-0-8218-4974-3"
   type: book
   relationship: other
   note: >-
-    2nd ed., AMS (2010), Section 5.8.1 (1D Poincare inequalities) and Section 8.2 (direct method
-    of the calculus of variations); classical ingredients used in the paper (without explicit
-    bibliography entry) to derive estimates that enter Lean as combined hypotheses or structure
-    fields in PrimalDualSystem, RBMCModalBalance, ObliquePoloidalMode, HartmannChannelFlow,
-    CrushingModalSnapshot, and NoSlip2DizationSnapshot.
+    2nd ed., AMS (2010), Section 5.8.1 (1D Poincare inequalities; proved in Lean on C^1 complex
+    functions in poincare_1d_dirichlet_complex) and Section 8.2 (direct method of the calculus
+    of variations); classical background for Sobolev-space coercivity and PDE modal estimates
+    entering the abstract structures.
 - title: "Inequalities"
   authors: [G. H. Hardy, J. E. Littlewood, G. Polya]
   id: "ISBN:978-0-521-35880-4"
@@ -80,8 +92,7 @@ sources:
   relationship: other
   note: >-
     2nd ed., Cambridge University Press (1952), Theorem 257; classical 1D Poincare-Wirtinger
-    inequality used as an ingredient in the paper's derivations of combined modal estimates
-    entering RBMCModalBalance, CrushingModalSnapshot, and theorem_1_a_ii_conducting_restoration.
+    inequality (the sharp 1D Dirichlet case on C^1 complex functions is proved directly in Lean).
 - title: "Navier-Stokes Equations: Theory and Numerical Analysis"
   authors: [Roger Temam]
   id: "ISBN:978-0-8218-2737-6"
@@ -142,28 +153,26 @@ sources:
   relationship: other
   note: >-
     Interscience (1953), Ch. V, Section 5.5; 2D radial disk first Dirichlet eigenvalue
-    Lambda_1 = j_{0,1}^2 / 4 used as one ingredient in Step 3.3 of the paper; Lean receives the
-    combined shear inequality HartmannChannelFlow.hWeakMomentum and numerical bounds on Lambda_1
-    (a separate library lemma in AnalyticFoundations.lean certifies a zero j_{0,1} in
-    (2.404825, 2.404826) and excludes positive zeros on [0, 2.404825]).
+    Lambda_1 = j_{0,1}^2 / 4 used as one ingredient in Step 3.3 of the paper; Lean proves the
+    tight Bessel zero bracket 1.44579648 < j_{0,1}^2 / 4 < 1.44579650 in bessel_j0_first_zero
+    and receives HartmannChannelFlow.hWeakMomentum.
 - title: "Perturbation Theory for Linear Operators"
   authors: [Tosio Kato]
   id: "ISBN:978-3-540-58661-6"
   type: book
   relationship: background
   note: >-
-    Springer (1995), Ch. VI, Section 2.6, Theorem 2.21; used in the paper without explicit
-    bibliography entry. A bounded-operator version on real Hilbert spaces is proved directly in
-    LiquidMetalMHD/Proofs/AnalyticFoundations.lean (loewner_inv_antitone_of_form).
+    Springer (1995), Ch. VI, Section 2.6, Theorem 2.21; a bounded-operator version on real
+    Hilbert spaces is proved directly in LiquidMetalMHD/Proofs/AnalyticFoundations.lean
+    (loewner_inv_antitone_of_form).
 - title: "Maximum Principles in Differential Equations"
   authors: [Murray H. Protter, Hans F. Weinberger]
   id: "ISBN:978-0-387-96068-5"
   type: book
   relationship: background
   note: >-
-    Prentice-Hall (1967), Ch. 1, Theorem 3; used in the paper without explicit bibliography
-    entry. The 1D second-order elliptic maximum and minimum principles are proved directly in
-    LiquidMetalMHD/Proofs/AnalyticFoundations.lean.
+    Prentice-Hall (1967), Ch. 1, Theorem 3; the 1D second-order elliptic maximum and minimum
+    principles are proved directly in LiquidMetalMHD/Proofs/AnalyticFoundations.lean.
 related_formalizations: []
 prover:
   name: Lean
@@ -188,24 +197,26 @@ summary:
     Conditional variational reductions and analytic foundations for 3D liquid-metal MHD
     convection, duct resistance, Hartmann friction, 2D-ization, and obstacle drag
   abstract: >-
-    Machine-checked Lean 4 proofs of 32 compared declarations (9 standalone results and 23
-    conditional reductions) drawn from Lemma 2.1 and Theorems 1-5 of version 1 of the source
-    paper, using only Lean's three standard axioms with zero custom axioms. Theorems 1-5 remain
-    unproved in their full paper form.
+    Machine-checked Lean 4 proofs of 46 compared declarations (19 standalone results and 27
+    conditional reductions, v2 release) drawn from Lemma 2.1, Remark 1.1, and Theorems 1-5 of
+    version 1 of the source paper, using only Lean's three standard axioms with zero custom
+    axioms. Theorems 1-5 remain unproved in their full PDE paper form.
 status:
   completeness: partial
   scope: >-
-    All 32 compared declarations compile with zero sorry placeholders in the proof library and
-    zero custom axioms. Theorems 1-5 remain unproved in their full paper form. Nine declarations
-    are standalone Hilbert-space, algebraic, calculus, ODE, or arithmetic theorems (the two for
-    Lemma 2.1 hold for any PrimalDualSystem, whose joint coercivity is a structure field;
-    theorem_4_a_sharpness proves 1D vertical-profile sharpness with exact Mathlib Lebesgue
-    integrals). The other twenty-three declarations are conditional reductions using explicit
-    typed hypotheses and five further abstract structures that assume governing 3D PDE balances
-    and combined paper-derived intermediate PDE, variational, modal, and boundary-layer
-    estimates (Steps 1.2-5.4). Full 3D PDE weak-solution spaces, unbounded differential
-    operators, 3D Lipschitz obstacles, and several sub-claims noted in README.md and
-    CLAIM_MAP.tsv are not formalized in Lean.
+    All 46 compared declarations compile with zero sorry placeholders in the proof library and
+    zero custom axioms. Theorems 1-5 remain unproved in their full PDE paper form. Nineteen
+    declarations are standalone Hilbert-space, algebraic, calculus, ODE, measure-theoretic, or
+    arithmetic theorems (including sharp 1D Dirichlet Poincare on C^1 complex functions, tight
+    first positive zero certification of J_0, strict pointwise comparison 0 < G_NS < G_FS for
+    the closed formulas, Remark 1.1 crossover, direct Lemma 2.1 passive-form
+    monotonicity/concavity, unique Hartmann crossing Ha_* and K_min >= 0.8910524, and 1D vertical-profile sharpness). The other
+    twenty-seven declarations are conditional reductions using explicit typed hypotheses and
+    five further abstract structures that assume governing 3D PDE balances and combined
+    paper-derived intermediate PDE, variational, modal, and boundary-layer estimates
+    (Steps 1.2-5.4). Full 3D PDE weak-solution spaces, unbounded differential operators, 3D
+    Lipschitz obstacles, and several sub-claims noted in README.md and CLAIM_MAP.tsv are not
+    formalized in Lean.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: [propext, Classical.choice, Quot.sound]
@@ -217,18 +228,21 @@ automation:
 fidelity:
   divergences: >-
     Because Mathlib v4.37.1 does not include 3D Navier-Stokes / Boussinesq-MHD weak PDE solution
-    theory or Sobolev trace spaces on 3D Lipschitz domains, twenty-three compared declarations
+    theory or Sobolev trace spaces on 3D Lipschitz domains, twenty-seven compared declarations
     use explicit hypotheses and five further abstract structures that assume combined
     paper-derived intermediate estimates (Steps 1.2-5.4) in addition to governing balances.
     ObliquePoloidalMode uses bounded operators H ->L[R] H rather than unbounded fourth-order
-    differential operators; physical flows, obstacles, Ra_c, Green kernels G_NS/G_FS, and Stokes
-    minimizer existence are not defined in Lean. Operator-inversion monotonicity (bounded case),
-    1D elliptic maximum/minimum principles, exact 1D profile integrals, a zero bracket of J_0
-    excluding positive zeros on [0, 2.404825], pointwise K > 0.89105, 1D vertical-profile
-    sharpness, literal 3D Euclidean ball Lebesgue integration, and the averaging steps in
-    Theorems 2 and 5 are proved directly in pure Mathlib; the energy inequalities hEnergy and
-    the instantaneous rotation floor hInst are hypotheses. README.md, WHAT_TO_READ.md, and
-    CLAIM_MAP.tsv list the main differences.
+    differential operators; physical flows, obstacles, Ra_c, and Stokes minimizer existence are
+    not defined in Lean. Sharp 1D Dirichlet Poincare on C^1 complex functions, 1D FTC trace
+    bounds, tight J_0 first-zero certification, operator-inversion monotonicity (bounded case),
+    1D elliptic maximum/minimum principles, strict pointwise 0 < G_NS < G_FS with clamped BCs
+    for the closed formulas, Remark 1.1 crossover, direct Lemma 2.1 passive-form
+    monotonicity/concavity at fixed G, explicit
+    Omega(Ha^(3/2)) high-Ha fringing specialization, unique Hartmann crossing Ha_* and
+    K_min >= 0.8910524, 1D vertical-profile sharpness, literal 3D Euclidean ball Lebesgue
+    integration, and the averaging steps in Theorems 2 and 5 are proved directly in pure
+    Mathlib; governing energy inequalities and intermediate PDE estimates remain explicit
+    hypotheses. README.md, WHAT_TO_READ.md, and CLAIM_MAP.tsv list the main differences.
 review:
   status: machine-checked
   reviewers: []
@@ -236,6 +250,14 @@ review:
 alignment:
   namespace: LiquidMetalMHD.Paper
   statements:
+  - source: "Analytic foundation (sharp 1D Dirichlet Poincare on C^1 complex functions)"
+    lean: LiquidMetalMHD.Paper.poincare_1d_dirichlet
+    module: RegistryChallenge
+    status: proved
+  - source: "Analytic foundation (tight first positive zero of J_0 and j_01^2/4 bracket)"
+    lean: LiquidMetalMHD.Paper.bessel_j0_first_zero
+    module: RegistryChallenge
+    status: proved
   - source: "Lemma 2.1 (abstract Hilbert primal-dual characterization)"
     lean: LiquidMetalMHD.Paper.lemma_2_1
     module: RegistryChallenge
@@ -246,6 +268,10 @@ alignment:
     status: proved
   - source: "Theorem 1(a)(i) (pointwise unimodular-gauge derivative identity)"
     lean: LiquidMetalMHD.Paper.theorem_1_a_i
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 1(a)(i) (integrated C^1 unimodular-gauge modal Poincare floor)"
+    lean: LiquidMetalMHD.Paper.theorem_1_a_i_integrated
     module: RegistryChallenge
     status: proved
   - source: "Theorem 1(a)(ii) (2D roll cancellation and insulating-endwall cutoff estimate)"
@@ -272,6 +298,14 @@ alignment:
     lean: LiquidMetalMHD.Paper.theorem_1_b_i_green_comparison
     module: RegistryChallenge
     status: proved
+  - source: "Theorem 1(b)(i) (strict pointwise comparison 0 < G_NS < G_FS for closed formulas)"
+    lean: LiquidMetalMHD.Paper.theorem_1_b_i_strict_green_comparison
+    module: RegistryChallenge
+    status: proved
+  - source: "Remark 1.1 (exact crossover between Pr = infinity vertical and oblique ceilings)"
+    lean: LiquidMetalMHD.Paper.remark_1_1_crossover
+    module: RegistryChallenge
+    status: proved
   - source: "Theorem 1(b)(ii) (conditional oblique-tilt Nusselt ceiling)"
     lean: LiquidMetalMHD.Paper.theorem_1_b_ii
     module: RegistryChallenge
@@ -292,8 +326,16 @@ alignment:
     lean: LiquidMetalMHD.Paper.theorem_2_b
     module: RegistryChallenge
     status: proved
+  - source: "Theorem 2(b) (direct Lemma 2.1 conductance monotonicity, concavity, and bracket)"
+    lean: LiquidMetalMHD.Paper.theorem_2_b_primal_dual
+    module: RegistryChallenge
+    status: proved
   - source: "Theorem 2(c)(i) (conditional insulating-wall fringing-field lower bound)"
     lean: LiquidMetalMHD.Paper.theorem_2_c_i
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 2(c)(i) (explicit Omega(Ha^(3/2)) high-Ha specialization)"
+    lean: LiquidMetalMHD.Paper.theorem_2_c_i_high_Ha
     module: RegistryChallenge
     status: proved
   - source: "Theorem 2(c)(ii) (conditional conducting-sidewall fringing-field lower bound)"
@@ -320,8 +362,24 @@ alignment:
     lean: LiquidMetalMHD.Paper.theorem_3
     module: RegistryChallenge
     status: proved
+  - source: "Theorem 3 (unique crossing Ha_* and global minimum K_min >= 0.8910524)"
+    lean: LiquidMetalMHD.Paper.theorem_3_crossing_and_Kmin
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 3 item (ii) (conditional large-Ha 3.87 (1-rho)_+^2 and 27 sqrt(2)/pi^2 asymptotic upper bound)"
+    lean: LiquidMetalMHD.Paper.theorem_3_item_ii_large_Ha
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 3 item (iii) (conditional high-Re excess bound f_turb - f_lam <= 0.5732 and 4 sqrt(2)/pi^2 asymptotic upper bound)"
+    lean: LiquidMetalMHD.Paper.theorem_3_item_iii_high_Re_plateau
+    module: RegistryChallenge
+    status: proved
   - source: "Theorem 4(a) (conditional instantaneous modal vertical-velocity crushing bounds)"
     lean: LiquidMetalMHD.Paper.theorem_4_a
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 4(a) (conditional C^1 complex-mode crushing discharging hVolLeSup, hFTC, hPoincare)"
+    lean: LiquidMetalMHD.Paper.theorem_4_a_C1
     module: RegistryChallenge
     status: proved
   - source: "Theorem 4(a) (1D vertical-profile sharpness of 1/2 and 1/pi)"
@@ -336,8 +394,16 @@ alignment:
     lean: LiquidMetalMHD.Paper.theorem_5_a_translation
     module: RegistryChallenge
     status: proved
+  - source: "Theorem 5(a) (direct Lemma 2.1 passive-form monotonicity and concavity at fixed G)"
+    lean: LiquidMetalMHD.Paper.theorem_5_a_translation_primal_dual
+    module: RegistryChallenge
+    status: proved
   - source: "Theorem 5(a) (conditional orbit-averaged rotation torque floor)"
     lean: LiquidMetalMHD.Paper.theorem_5_a_rotation
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 5(a) (orbit-average transfer of assumed pointwise monotonicity and concavity at each orientation)"
+    lean: LiquidMetalMHD.Paper.theorem_5_a_rotation_conductivity
     module: RegistryChallenge
     status: proved
   - source: "Theorem 5(b)(i) (conditional scalar Ludford-column drag reduction)"
@@ -362,5 +428,9 @@ alignment:
     status: proved
   - source: "Theorem 5(d)(ii) (conditional sigma_K -> infinity linear torque lower bound and divergence)"
     lean: LiquidMetalMHD.Paper.theorem_5_d_ii_divergence
+    module: RegistryChallenge
+    status: proved
+  - source: "Theorem 5(d)(ii) (conditional sigma_K -> infinity divergence directly from 3D ball Thomson integral)"
+    lean: LiquidMetalMHD.Paper.theorem_5_d_ii_divergence_thomson
     module: RegistryChallenge
     status: proved

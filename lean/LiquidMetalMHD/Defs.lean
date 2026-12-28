@@ -161,6 +161,28 @@ def greenM00 (αp αm : ℝ) : ℝ :=
 def greenM01 (αp αm : ℝ) : ℝ :=
   (αm / Real.sinh αm - αp / Real.sinh αp) / (αp ^ 2 - αm ^ 2)
 
+/-- Exact 1D Dirichlet Green's function of `-∂_z² + α²` on `[0, 1]`. -/
+def greenDirichlet (α z z' : ℝ) : ℝ :=
+  Real.sinh (α * min z z') * Real.sinh (α * (1 - max z z')) / (α * Real.sinh α)
+
+/-- Exact 1D stress-free Green's function `G_FS(z, z')` of `(∂_z² - α_+²)(∂_z² - α_-²)` on `[0, 1]`. -/
+def greenFS (αp αm z z' : ℝ) : ℝ :=
+  (greenDirichlet αm z z' - greenDirichlet αp z z') / (αp ^ 2 - αm ^ 2)
+
+/-- Boundary correction coefficient `A(z')` of `G_NS - G_FS` at `z = 1` (Step 1.6 item 2). -/
+def greenA (αp αm z' : ℝ) : ℝ :=
+  -(greenM00 αp αm * hB αp αm (1 - z') - greenM01 αp αm * hB αp αm z') /
+    (greenM00 αp αm ^ 2 - greenM01 αp αm ^ 2)
+
+/-- Boundary correction coefficient `B(z')` of `G_NS - G_FS` at `z = 0` (Step 1.6 item 2). -/
+def greenB (αp αm z' : ℝ) : ℝ :=
+  -(greenM00 αp αm * hB αp αm z' - greenM01 αp αm * hB αp αm (1 - z')) /
+    (greenM00 αp αm ^ 2 - greenM01 αp αm ^ 2)
+
+/-- Exact 1D clamped (no-slip) Green's function `G_NS(z, z')` of `(∂_z² - α_+²)(∂_z² - α_-²)` on `[0, 1]`. -/
+def greenNS (αp αm z z' : ℝ) : ℝ :=
+  greenFS αp αm z z' + greenA αp αm z' * hB αp αm (1 - z) + greenB αp αm z' * hB αp αm z
+
 /-- Explicit domain-dependent finite-Prandtl threshold constant
 `C_fin(Ω) = 2 C_3(Ω) C_S(Ω) |Ω|^{1/2} / (3^{1/4} √e)` (Theorem 1(c)). -/
 def C_fin (C3 CS vol : ℝ) : ℝ :=

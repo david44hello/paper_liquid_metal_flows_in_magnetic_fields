@@ -1322,4 +1322,1033 @@ theorem theorem1_part_c_finite_pr {Ra Pr Q Nu C3 CS vol : ℝ}
     rw [h2δ] at hNu_le
     exact le_trans hNu_le (le_max_right _ _)
 
+/-! ## Additional Non-PDE Upgrades: Integrated Modal Floor 1(a)(i), Derived `1 ≤ Nu`, Remark 1.1, and Strict `0 < G_NS < G_FS` -/
+
+/-- **Theorem 1(a)(i) — Integrated unimodular-gauge modal identity and 1D Poincaré lower bound:**
+for any `kx : ℝ`, `θ ∈ [0, π/2)`, and `C¹` complex vertical-velocity mode `w_hat : ℝ → ℂ` on
+`[0, 1]` vanishing at `z = 0, 1`, proves both the integrated unimodular norm identity
+`∫₀¹ ‖cos θ · w_hat' + i kx sin θ · w_hat‖² dz = cos² θ ∫₀¹ ‖w̃'‖² dz` and the sharp 1D
+Poincaré modal floor `π² cos² θ ∫₀¹ ‖w_hat‖² dz ≤ ∫₀¹ ‖cos θ · w_hat' + i kx sin θ · w_hat‖² dz`. -/
+theorem theorem1_part_a_i_integrated_modal_floor {kx θ : ℝ} (hθ : θ ∈ Ico 0 (Real.pi / 2))
+    {w_hat w' : ℝ → ℂ}
+    (hw : ∀ z ∈ Icc (0 : ℝ) 1, HasDerivAt w_hat (w' z) z)
+    (hw'_cont : ContinuousOn w' (Icc (0 : ℝ) 1))
+    (hw0 : w_hat 0 = 0) (hw1 : w_hat 1 = 0) :
+    let wtilde' : ℝ → ℂ := fun z =>
+      Complex.exp (Complex.I * ((kx * Real.tan θ * z : ℝ) : ℂ)) *
+        (w' z + Complex.I * ((kx * Real.tan θ : ℝ) : ℂ) * w_hat z)
+    (∫ z in (0 : ℝ)..1,
+      ‖(Real.cos θ : ℂ) * w' z + Complex.I * ((kx * Real.sin θ : ℝ) : ℂ) * w_hat z‖ ^ 2) =
+      Real.cos θ ^ 2 * ∫ z in (0 : ℝ)..1, ‖wtilde' z‖ ^ 2 ∧
+    Real.pi ^ 2 * Real.cos θ ^ 2 * (∫ z in (0 : ℝ)..1, ‖w_hat z‖ ^ 2) ≤
+      ∫ z in (0 : ℝ)..1,
+        ‖(Real.cos θ : ℂ) * w' z + Complex.I * ((kx * Real.sin θ : ℝ) : ℂ) * w_hat z‖ ^ 2 := by
+  intro wtilde'
+  have hcos_pos : 0 < Real.cos θ := Real.cos_pos_of_mem_Ioo ⟨by linarith [hθ.1, Real.pi_pos], hθ.2⟩
+  have hpt : ∀ z ∈ Icc (0 : ℝ) 1,
+      HasDerivAt (unimodularGauge kx θ w_hat) (wtilde' z) z ∧
+      ‖(Real.cos θ : ℂ) * w' z + Complex.I * ((kx * Real.sin θ : ℝ) : ℂ) * w_hat z‖ ^ 2 =
+        Real.cos θ ^ 2 * ‖wtilde' z‖ ^ 2 := fun z hz => by
+    have h := theorem1_part_a_i_unimodular_identity (kx := kx) hcos_pos.ne' (hw z hz)
+    exact ⟨h.1, h.2.2⟩
+  have hIntEq :
+      (∫ z in (0 : ℝ)..1,
+        ‖(Real.cos θ : ℂ) * w' z + Complex.I * ((kx * Real.sin θ : ℝ) : ℂ) * w_hat z‖ ^ 2) =
+        Real.cos θ ^ 2 * ∫ z in (0 : ℝ)..1, ‖wtilde' z‖ ^ 2 := by
+    rw [← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_congr (fun z hz => ?_)
+    rw [uIcc_of_le zero_le_one] at hz
+    exact (hpt z hz).2
+  refine ⟨hIntEq, ?_⟩
+  rw [hIntEq]
+  have hw_cont : ContinuousOn w_hat (Icc (0 : ℝ) 1) :=
+    fun z hz => (hw z hz).continuousAt.continuousWithinAt
+  have hwtilde'_cont : ContinuousOn wtilde' (Icc (0 : ℝ) 1) := by
+    dsimp [wtilde']
+    have hexp : Continuous fun z : ℝ => Complex.exp (Complex.I * ((kx * Real.tan θ * z : ℝ) : ℂ)) := by
+      fun_prop
+    exact hexp.continuousOn.mul (hw'_cont.add (continuousOn_const.mul hw_cont))
+  have hwt0 : unimodularGauge kx θ w_hat 0 = 0 := by simp [unimodularGauge, hw0]
+  have hwt1 : unimodularGauge kx θ w_hat 1 = 0 := by simp [unimodularGauge, hw1]
+  have hp := poincare_1d_dirichlet_complex zero_lt_one (fun z hz => (hpt z hz).1)
+    hwtilde'_cont hwt0 hwt1
+  have hnorm_eq : (∫ z in (0 : ℝ)..1, ‖unimodularGauge kx θ w_hat z‖ ^ 2) =
+      ∫ z in (0 : ℝ)..1, ‖w_hat z‖ ^ 2 := by
+    congr 1; ext z
+    simp only [unimodularGauge, norm_mul, Complex.norm_exp, Complex.mul_re, Complex.I_re,
+      Complex.I_im, zero_mul, one_mul, Complex.ofReal_im, sub_self, Real.exp_zero, one_mul]
+  rw [sub_zero, div_one, hnorm_eq] at hp
+  have hmul := mul_le_mul_of_nonneg_left hp (sq_nonneg (Real.cos θ))
+  linarith
+
+/-- `1 ≤ M.Nu` follows directly from `M.hTh`, `M.hmeanGradSq`, and `M.hT2` (without using `M.hNu_ge_one`). -/
+theorem RBMCModalBalance.one_le_Nu_of_hTh {ι : Type*} (M : RBMCModalBalance ι) : 1 ≤ M.Nu := by
+  have hT_nn : 0 ≤ ∑' i, (Real.pi ^ 2 + M.k i ^ 2) * M.T2 i :=
+    tsum_nonneg fun i => by positivity [M.hT2 i]
+  linarith [M.hTh, M.hmeanGradSq]
+
+/-- **Remark 1.1 (`rem:two_ceilings`) — Exact crossover between the vertical and oblique `Pr = ∞` ceilings:**
+for all `Ra > 0` and `Q > 0`, letting `x := Ra Q^{-3/4}`:
+1. For `1.66 ≤ x ≤ 971`, the oblique ceiling `1 + (√2 / π^{5/2}) Ra Q^{-3/4}` is strictly smaller
+   than the vertical ceiling `(2 / 15^{1/3}) Ra^{2/3} Q^{-1/2}`;
+2. For `972 ≤ x`, the vertical ceiling is strictly smaller than the oblique ceiling. -/
+theorem remark_1_1_two_ceilings_crossover {Ra Q : ℝ} (hRa : 0 < Ra) (hQ : 0 < Q) :
+    let x := Ra * Q ^ (-(3 : ℝ) / 4)
+    let C_vert := (2 / (15 : ℝ) ^ ((1 : ℝ) / 3)) * Ra ^ ((2 : ℝ) / 3) * Q ^ (-(1 : ℝ) / 2)
+    let C_obliq := 1 + (Real.sqrt 2 / Real.pi ^ ((5 : ℝ) / 2)) * Ra * Q ^ (-(3 : ℝ) / 4)
+    ((1.66 : ℝ) ≤ x → x ≤ 971 → C_obliq < C_vert) ∧
+    ((972 : ℝ) ≤ x → C_vert < C_obliq) := by
+  intro x C_vert C_obliq
+  set a : ℝ := 2 / (15 : ℝ) ^ ((1 : ℝ) / 3)
+  set b : ℝ := Real.sqrt 2 / Real.pi ^ ((5 : ℝ) / 2)
+  have ha_pos : 0 < a := by dsimp [a]; positivity
+  have hb_pos : 0 < b := by dsimp [b]; positivity
+  have ha_cube : a ^ 3 = 8 / 15 := by
+    dsimp [a]
+    rw [div_pow, ← Real.rpow_natCast ((15 : ℝ) ^ ((1 : ℝ) / 3)) 3, ← Real.rpow_mul (by norm_num)]
+    norm_num
+  have ha_lo : (0.810960 : ℝ) < a := by
+    refine lt_of_pow_lt_pow_left₀ 3 ha_pos.le ?_; rw [ha_cube]; norm_num
+  have ha_hi : a < (0.810961 : ℝ) := by
+    refine lt_of_pow_lt_pow_left₀ 3 (by norm_num) ?_; rw [ha_cube]; norm_num
+  have hb_sq : b ^ 2 = 2 / Real.pi ^ 5 := by
+    dsimp [b]
+    rw [div_pow, Real.sq_sqrt (by norm_num),
+      ← Real.rpow_natCast (Real.pi ^ ((5 : ℝ) / 2)) 2, ← Real.rpow_mul Real.pi_pos.le]
+    norm_num
+  have hpi_lo : (3.1415926 : ℝ) < Real.pi := by linarith [Real.pi_gt_d20]
+  have hpi_hi : Real.pi < (3.1415927 : ℝ) := by linarith [Real.pi_lt_d20]
+  have hb_lo : (0.080842 : ℝ) < b := by
+    refine lt_of_pow_lt_pow_left₀ 2 hb_pos.le ?_
+    rw [hb_sq, lt_div_iff₀ (by positivity)]
+    have hpi5 : Real.pi ^ 5 < (3.1415927 : ℝ) ^ 5 := pow_lt_pow_left₀ hpi_hi Real.pi_pos.le (by norm_num)
+    nlinarith
+  have hb_hi : b < (0.080843 : ℝ) := by
+    refine lt_of_pow_lt_pow_left₀ 2 (by norm_num) ?_
+    rw [hb_sq, div_lt_iff₀ (by positivity)]
+    have hpi5 : (3.1415926 : ℝ) ^ 5 < Real.pi ^ 5 := pow_lt_pow_left₀ hpi_lo (by norm_num) (by norm_num)
+    nlinarith
+  have hx_pos : 0 < x := by dsimp [x]; positivity
+  set t : ℝ := x ^ ((1 : ℝ) / 3)
+  have ht_pos : 0 < t := by dsimp [t]; positivity
+  have ht_cube : t ^ 3 = x := by
+    dsimp [t]; rw [← Real.rpow_natCast, ← Real.rpow_mul hx_pos.le]; norm_num
+  have ht_sq : t ^ 2 = Ra ^ ((2 : ℝ) / 3) * Q ^ (-(1 : ℝ) / 2) := by
+    dsimp [t, x]
+    rw [← Real.rpow_natCast, ← Real.rpow_mul hx_pos.le,
+      Real.mul_rpow hRa.le (by positivity), ← Real.rpow_mul hQ.le]
+    norm_num
+  have hdiff_eq : C_vert - C_obliq = a * t ^ 2 - b * t ^ 3 - 1 := by
+    dsimp [C_vert, C_obliq, a, b]
+    rw [ht_cube, ht_sq]; dsimp [x]; ring
+  let p : ℝ → ℝ := fun s => a * s ^ 2 - b * s ^ 3 - 1
+  have hp_deriv : ∀ s : ℝ, HasDerivAt p (s * (2 * a - 3 * b * s)) s := fun s => by
+    have h1 := ((hasDerivAt_pow 2 s).const_mul a).sub ((hasDerivAt_pow 3 s).const_mul b)
+    convert h1.sub_const 1 using 1; ring
+  set tmax : ℝ := 2 * a / (3 * b)
+  have hp_mono : MonotoneOn p (Icc 0 tmax) := by
+    apply monotoneOn_of_deriv_nonneg (convex_Icc 0 tmax)
+    · exact fun s _ => (hp_deriv s).continuousAt.continuousWithinAt
+    · exact fun s _ => (hp_deriv s).differentiableAt.differentiableWithinAt
+    · intro s hs
+      rw [(hp_deriv s).deriv]; rw [interior_Icc] at hs
+      have h1 : 3 * b * s ≤ 2 * a := by
+        have := (le_div_iff₀ (by positivity : 0 < 3 * b)).mp hs.2.le
+        linarith
+      exact mul_nonneg hs.1.le (by linarith)
+  have hp_anti : AntitoneOn p (Ici tmax) := by
+    apply antitoneOn_of_deriv_nonpos (convex_Ici tmax)
+    · exact fun s _ => (hp_deriv s).continuousAt.continuousWithinAt
+    · exact fun s _ => (hp_deriv s).differentiableAt.differentiableWithinAt
+    · intro s hs
+      rw [(hp_deriv s).deriv]; rw [interior_Ici] at hs
+      have h1 : 2 * a ≤ 3 * b * s := by
+        have := (div_le_iff₀ (by positivity : 0 < 3 * b)).mp hs.le
+        linarith
+      have hs_pos : 0 < s := lt_trans (by dsimp [tmax]; positivity) hs
+      exact mul_nonpos_of_nonneg_of_nonpos hs_pos.le (by linarith)
+  have htmax_lo : (6.68 : ℝ) < tmax := by
+    dsimp [tmax]; rw [lt_div_iff₀ (by positivity)]; nlinarith
+  have htmax_hi : tmax < (6.70 : ℝ) := by
+    dsimp [tmax]; rw [div_lt_iff₀ (by positivity)]; nlinarith
+  set t1 : ℝ := (1.66 : ℝ) ^ ((1 : ℝ) / 3)
+  set t2 : ℝ := (971 : ℝ) ^ ((1 : ℝ) / 3)
+  set t3 : ℝ := (972 : ℝ) ^ ((1 : ℝ) / 3)
+  have ht1_cube : t1 ^ 3 = 1.66 := by
+    dsimp [t1]; rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]; norm_num
+  have ht2_cube : t2 ^ 3 = 971 := by
+    dsimp [t2]; rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]; norm_num
+  have ht3_cube : t3 ^ 3 = 972 := by
+    dsimp [t3]; rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]; norm_num
+  have ht1_lo : (1.1840 : ℝ) < t1 := by
+    refine lt_of_pow_lt_pow_left₀ 3 (by dsimp [t1]; positivity) ?_; rw [ht1_cube]; norm_num
+  have ht1_hi : t1 < (1.1841 : ℝ) := by
+    refine lt_of_pow_lt_pow_left₀ 3 (by norm_num) ?_; rw [ht1_cube]; norm_num
+  have ht2_lo : (9.9023 : ℝ) < t2 := by
+    refine lt_of_pow_lt_pow_left₀ 3 (by dsimp [t2]; positivity) ?_; rw [ht2_cube]; norm_num
+  have ht3_hi : t3 < (9.9058 : ℝ) := by
+    refine lt_of_pow_lt_pow_left₀ 3 (by norm_num) ?_; rw [ht3_cube]; norm_num
+  have ht3_lo : (9.9057 : ℝ) < t3 := by
+    refine lt_of_pow_lt_pow_left₀ 3 (by dsimp [t3]; positivity) ?_; rw [ht3_cube]; norm_num
+  have hp_t1 : 0 < p t1 := by
+    dsimp [p]; rw [ht1_cube]
+    have hsq : (1.1840 : ℝ) ^ 2 < t1 ^ 2 := by nlinarith
+    nlinarith
+  have hp_t2 : 0 < p t2 := by
+    dsimp [p]; rw [ht2_cube]
+    have hsq : (9.9023 : ℝ) ^ 2 < t2 ^ 2 := by nlinarith
+    nlinarith
+  have hp_t3 : p t3 < 0 := by
+    dsimp [p]; rw [ht3_cube]
+    have hsq : t3 ^ 2 < (9.9058 : ℝ) ^ 2 := by nlinarith
+    nlinarith
+  constructor
+  · intro hx1 hx2
+    have ht_lo : t1 ≤ t := Real.rpow_le_rpow (by norm_num) hx1 (by norm_num)
+    have ht_hi : t ≤ t2 := Real.rpow_le_rpow hx_pos.le hx2 (by norm_num)
+    have hp_pos : 0 < p t := by
+      by_cases hle : t ≤ tmax
+      · exact lt_of_lt_of_le hp_t1 (hp_mono ⟨by linarith, by linarith⟩ ⟨ht_pos.le, hle⟩ ht_lo)
+      · push Not at hle
+        exact lt_of_lt_of_le hp_t2 (hp_anti (show tmax ≤ t from hle.le) (show tmax ≤ t2 by linarith) ht_hi)
+    linarith [hdiff_eq]
+  · intro hx3
+    have ht_ge : t3 ≤ t := Real.rpow_le_rpow (by norm_num) hx3 (by norm_num)
+    have hp_neg : p t < 0 :=
+      lt_of_le_of_lt (hp_anti (show tmax ≤ t3 by linarith) (show tmax ≤ t by linarith) ht_ge) hp_t3
+    linarith [hdiff_eq]
+
+/-! ## Strict 1D Fourth-Order Green's Function Comparison `0 < G_NS(z, z') < G_FS(z, z')` (Step 1.6) -/
+
+/-- Helper: `s ↦ s * coth s` is strictly increasing on `(0, ∞)`. -/
+private lemma mul_coth_strictMonoOn : StrictMonoOn (fun s => s * Real.coth s) (Ioi 0) := by
+  intro a ha b hb hab
+  have h1 := mul_coth_half_strictMonoOn (show (0 : ℝ) < 2 * a by linarith [ha.out])
+    (show (0 : ℝ) < 2 * b by linarith [hb.out]) (by linarith)
+  simp only [show 2 * a / 2 = a by ring, show 2 * b / 2 = b by ring] at h1
+  linarith
+
+/-- Strict positivity of `hB αp αm z` for `0 < αm < αp` and `z ∈ (0, 1)`. -/
+theorem hB_pos {αp αm z : ℝ} (hαm : 0 < αm) (hlt : αm < αp) (hz : z ∈ Ioo (0 : ℝ) 1) :
+    0 < hB αp αm z := by
+  have hαp : 0 < αp := lt_trans hαm hlt
+  have hden : 0 < αp ^ 2 - αm ^ 2 := by nlinarith
+  unfold hB
+  apply div_pos _ hden
+  -- Show `s ↦ sinh(s * u) / sinh s` is strictly decreasing on `(0, ∞)` for `u = 1 - z ∈ (0, 1)`.
+  set u := 1 - z
+  have hu0 : 0 < u := by dsimp [u]; linarith [hz.2]
+  have hu1 : u < 1 := by dsimp [u]; linarith [hz.1]
+  have hf : ∀ s ∈ Icc αm αp, HasDerivAt (fun t => Real.sinh (t * u) / Real.sinh t)
+      ((u * Real.cosh (s * u) * Real.sinh s - Real.sinh (s * u) * Real.cosh s) / Real.sinh s ^ 2) s := by
+    intro s hs
+    have hs0 : 0 < s := lt_of_lt_of_le hαm hs.1
+    have hsh : Real.sinh s ≠ 0 := (Real.sinh_pos_iff.mpr hs0).ne'
+    have hlin : HasDerivAt (fun t : ℝ => t * u) u s := by simpa using (hasDerivAt_id s).mul_const u
+    have hnum : HasDerivAt (fun t => Real.sinh (t * u)) (Real.cosh (s * u) * u) s := by
+      simpa [Function.comp_def] using (Real.hasDerivAt_sinh (s * u)).comp s hlin
+    convert hnum.div (Real.hasDerivAt_sinh s) hsh using 1; ring
+  obtain ⟨c, hc, hce⟩ := exists_hasDerivAt_eq_slope (fun t => Real.sinh (t * u) / Real.sinh t)
+    (fun s => (u * Real.cosh (s * u) * Real.sinh s - Real.sinh (s * u) * Real.cosh s) / Real.sinh s ^ 2)
+    hlt (fun s hs => (hf s hs).continuousAt.continuousWithinAt)
+    (fun s hs => hf s ⟨hs.1.le, hs.2.le⟩)
+  have hc0 : 0 < c := lt_trans hαm hc.1
+  have hcu_lt : c * u < c := by nlinarith
+  have hcoth : (c * u) * Real.coth (c * u) < c * Real.coth c :=
+    mul_coth_strictMonoOn (mul_pos hc0 hu0) hc0 hcu_lt
+  rw [Real.coth_eq_cosh_div_sinh, Real.coth_eq_cosh_div_sinh] at hcoth
+  have hsh_cu : 0 < Real.sinh (c * u) := Real.sinh_pos_iff.mpr (mul_pos hc0 hu0)
+  have hsh_c : 0 < Real.sinh c := Real.sinh_pos_iff.mpr hc0
+  have hnum_neg : u * Real.cosh (c * u) * Real.sinh c - Real.sinh (c * u) * Real.cosh c < 0 := by
+    have hmul : c * (u * Real.cosh (c * u) / Real.sinh (c * u)) < c * (Real.cosh c / Real.sinh c) := by
+      linarith [show c * u * (Real.cosh (c * u) / Real.sinh (c * u)) =
+        c * (u * Real.cosh (c * u) / Real.sinh (c * u)) by ring]
+    have hlt2 := lt_of_mul_lt_mul_left hmul hc0.le
+    rw [div_lt_div_iff₀ hsh_cu hsh_c] at hlt2
+    linarith
+  have hslope_neg : (Real.sinh (αp * u) / Real.sinh αp - Real.sinh (αm * u) / Real.sinh αm) /
+      (αp - αm) < 0 := by
+    rw [← hce]
+    exact div_neg_of_neg_of_pos hnum_neg (sq_pos_of_pos hsh_c)
+  rw [div_lt_iff₀ (sub_pos.mpr hlt), zero_mul] at hslope_neg
+  linarith
+
+/-- Strict positivity `0 < M₀₀ h_B(z') - M₀₁ h_B(1 - z')` for `0 < αm < αp` and `z' ∈ (0, 1)`. -/
+theorem green_phi_pos {αp αm z' : ℝ} (hαm : 0 < αm) (hlt : αm < αp) (hz' : z' ∈ Ioo (0 : ℝ) 1) :
+    0 < greenM00 αp αm * hB αp αm z' - greenM01 αp αm * hB αp αm (1 - z') := by
+  have hαp : 0 < αp := lt_trans hαm hlt
+  have hden : 0 < αp ^ 2 - αm ^ 2 := by nlinarith
+  have hsh_m : Real.sinh αm ≠ 0 := (Real.sinh_pos_iff.mpr hαm).ne'
+  have hsh_p : Real.sinh αp ≠ 0 := (Real.sinh_pos_iff.mpr hαp).ne'
+  obtain ⟨hM01_pos, hM_lt⟩ := green_matrix_order hαm hlt
+  have hM00_pos : 0 < greenM00 αp αm := lt_trans hM01_pos hM_lt
+  set M00 := greenM00 αp αm
+  set M01 := greenM01 αp αm
+  let φ : ℝ → ℝ := fun z => M00 * hB αp αm z - M01 * hB αp αm (1 - z)
+  let q : ℝ → ℝ := fun z =>
+    M00 * (Real.sinh (αm * (1 - z)) / Real.sinh αm) - M01 * (Real.sinh (αm * z) / Real.sinh αm)
+  have hhB_d1 : ∀ z, HasDerivAt (hB αp αm)
+      ((-(αm * Real.cosh (αm * (1 - z)) / Real.sinh αm) +
+        αp * Real.cosh (αp * (1 - z)) / Real.sinh αp) / (αp ^ 2 - αm ^ 2)) z := fun z => by
+    have h1 : HasDerivAt (fun x : ℝ => 1 - x) (-1) z := by simpa using (hasDerivAt_id z).const_sub (1 : ℝ)
+    have hm : HasDerivAt (fun x : ℝ => Real.sinh (αm * (1 - x)) / Real.sinh αm)
+        ((Real.cosh (αm * (1 - z)) * (αm * (-1))) / Real.sinh αm) z :=
+      ((Real.hasDerivAt_sinh _).comp z (h1.const_mul αm)).div_const _
+    have hp : HasDerivAt (fun x : ℝ => Real.sinh (αp * (1 - x)) / Real.sinh αp)
+        ((Real.cosh (αp * (1 - z)) * (αp * (-1))) / Real.sinh αp) z :=
+      ((Real.hasDerivAt_sinh _).comp z (h1.const_mul αp)).div_const _
+    convert (hm.sub hp).div_const (αp ^ 2 - αm ^ 2) using 1
+    · ext x; simp [hB]
+    · ring
+  have hhB_d2 : ∀ z, HasDerivAt (deriv (hB αp αm))
+      (αp ^ 2 * hB αp αm z - Real.sinh (αm * (1 - z)) / Real.sinh αm) z := fun z => by
+    have heq : deriv (hB αp αm) = fun x =>
+        ((-(αm * Real.cosh (αm * (1 - x)) / Real.sinh αm) +
+          αp * Real.cosh (αp * (1 - x)) / Real.sinh αp) / (αp ^ 2 - αm ^ 2)) :=
+      funext fun x => (hhB_d1 x).deriv
+    rw [heq]
+    have h1 : HasDerivAt (fun x : ℝ => 1 - x) (-1) z := by simpa using (hasDerivAt_id z).const_sub (1 : ℝ)
+    have hm : HasDerivAt (fun x : ℝ => -(αm * Real.cosh (αm * (1 - x)) / Real.sinh αm))
+        (-(αm * (Real.sinh (αm * (1 - z)) * (αm * (-1))) / Real.sinh αm)) z :=
+      (((Real.hasDerivAt_cosh _).comp z (h1.const_mul αm)).const_mul αm |>.div_const _).neg
+    have hp : HasDerivAt (fun x : ℝ => αp * Real.cosh (αp * (1 - x)) / Real.sinh αp)
+        (αp * (Real.sinh (αp * (1 - z)) * (αp * (-1))) / Real.sinh αp) z :=
+      ((Real.hasDerivAt_cosh _).comp z (h1.const_mul αp)).const_mul αp |>.div_const _
+    convert (hm.add hp).div_const (αp ^ 2 - αm ^ 2) using 1
+    unfold hB; field_simp [hden.ne', hsh_m, hsh_p]; ring
+  have hφ0 : φ 0 = 0 := by simp [φ, hB, hsh_m, hsh_p]
+  have hφ1 : φ 1 = 0 := by simp [φ, hB, hsh_m, hsh_p]
+  have hφ_d1 : ∀ z, HasDerivAt φ
+      (M00 * deriv (hB αp αm) z + M01 * deriv (hB αp αm) (1 - z)) z := fun z => by
+    have h1 : HasDerivAt (fun x : ℝ => 1 - x) (-1) z := by simpa using (hasDerivAt_id z).const_sub (1 : ℝ)
+    have ha : HasDerivAt (fun x => M00 * hB αp αm x) (M00 * deriv (hB αp αm) z) z :=
+      ((hhB_d1 z).congr_deriv (hhB_d1 z).deriv.symm).const_mul M00
+    have hb : HasDerivAt (fun x => M01 * hB αp αm (1 - x))
+        (M01 * (deriv (hB αp αm) (1 - z) * (-1))) z :=
+      (((hhB_d1 (1 - z)).congr_deriv (hhB_d1 (1 - z)).deriv.symm).comp z h1).const_mul M01
+    convert ha.sub hb using 1; ring
+  have hφ_d2 : ∀ z, HasDerivAt (deriv φ) (αp ^ 2 * φ z - q z) z := fun z => by
+    have heq : deriv φ = fun x => M00 * deriv (hB αp αm) x + M01 * deriv (hB αp αm) (1 - x) :=
+      funext fun x => (hφ_d1 x).deriv
+    rw [heq]
+    have h1 : HasDerivAt (fun x : ℝ => 1 - x) (-1) z := by simpa using (hasDerivAt_id z).const_sub (1 : ℝ)
+    have ha := (hhB_d2 z).const_mul M00
+    have hb := ((hhB_d2 (1 - z)).comp z h1).const_mul M01
+    convert ha.add hb using 1
+    · ext x; rfl
+    · simp only [φ, q, sub_sub_cancel]; ring
+  have hφ'_1 : deriv φ 1 = 0 := by
+    rw [(hφ_d1 1).deriv, sub_self, (hhB_d1 1).deriv, (hhB_d1 0).deriv]
+    simp [Real.cosh_zero]
+    dsimp [M00, M01, greenM00, greenM01]
+    rw [Real.coth_eq_cosh_div_sinh, Real.coth_eq_cosh_div_sinh]
+    field_simp [hden.ne', hsh_m, hsh_p]; ring
+  have hq_anti : StrictAnti q := by
+    intro a b hab
+    dsimp [q]
+    have h1 := Real.sinh_strictMono (show αm * (1 - b) < αm * (1 - a) by nlinarith)
+    have h2 := Real.sinh_strictMono (show αm * a < αm * b by nlinarith)
+    have hsh_pos : 0 < Real.sinh αm := Real.sinh_pos_iff.mpr hαm
+    nlinarith [div_lt_div_of_pos_right h1 hsh_pos, div_lt_div_of_pos_right h2 hsh_pos]
+  have hq0 : q 0 = M00 := by simp [q, hsh_m]
+  have hq1 : q 1 = -M01 := by simp [q, hsh_m]
+  obtain ⟨sStar, hs_mem, hs_zero⟩ := intermediate_value_Icc' (show (0 : ℝ) ≤ 1 by norm_num)
+    (by unfold q; fun_prop : Continuous q).continuousOn
+    (show (0 : ℝ) ∈ Icc (q 1) (q 0) by rw [hq0, hq1]; exact ⟨by linarith, hM00_pos.le⟩)
+  have hs_open : sStar ∈ Ioo (0 : ℝ) 1 := by
+    refine ⟨lt_of_le_of_ne hs_mem.1 ?_, lt_of_le_of_ne hs_mem.2 ?_⟩
+    · rintro rfl; linarith [hq0]
+    · rintro rfl; linarith [hq1]
+  -- Strict integrating-factor positivity on `[sStar, 1)`.
+  have hφ_right_pos : ∀ z ∈ Ico sStar 1, 0 < φ z := by
+    let g : ℝ → ℝ := fun z => Real.exp (αp * z) * (deriv φ z - αp * φ z)
+    have hg_deriv : ∀ z, HasDerivAt g (Real.exp (αp * z) * (-q z)) z := fun z => by
+      have hexp : HasDerivAt (fun x => Real.exp (αp * x)) (Real.exp (αp * z) * αp) z := by
+        simpa using ((hasDerivAt_id z).const_mul αp).exp
+      have hbr : HasDerivAt (fun x => deriv φ x - αp * φ x)
+          ((αp ^ 2 * φ z - q z) - αp * deriv φ z) z :=
+        (hφ_d2 z).sub (((hφ_d1 z).congr_deriv (hφ_d1 z).deriv.symm).const_mul αp)
+      convert hexp.mul hbr using 1; ring
+    have hg_smono : StrictMonoOn g (Icc sStar 1) := by
+      apply strictMonoOn_of_deriv_pos (convex_Icc sStar 1)
+      · exact fun z _ => (hg_deriv z).continuousAt.continuousWithinAt
+      · intro z hz
+        rw [(hg_deriv z).deriv, interior_Icc] at *
+        have hq_neg : q z < 0 := by rw [← hs_zero]; exact hq_anti hz.1
+        exact mul_pos (Real.exp_pos _) (by linarith)
+    have hg1 : g 1 = 0 := by simp [g, hφ1, hφ'_1]
+    have hg_neg : ∀ z ∈ Ico sStar 1, deriv φ z - αp * φ z < 0 := by
+      intro z hz
+      have hlt_g : g z < g 1 := hg_smono ⟨hz.1, hz.2.le⟩ ⟨hs_mem.2, le_rfl⟩ hz.2
+      rw [hg1] at hlt_g
+      exact neg_of_mul_neg_right hlt_g (Real.exp_pos _).le
+    let h : ℝ → ℝ := fun z => Real.exp (-(αp * z)) * φ z
+    have hh_deriv : ∀ z, HasDerivAt h (Real.exp (-(αp * z)) * (deriv φ z - αp * φ z)) z := fun z => by
+      have hexp : HasDerivAt (fun x => Real.exp (-(αp * x))) (Real.exp (-(αp * z)) * (-αp)) z := by
+        simpa using ((hasDerivAt_id z).const_mul αp).neg.exp
+      have hφd : HasDerivAt φ (deriv φ z) z := (hφ_d1 z).congr_deriv (hφ_d1 z).deriv.symm
+      convert hexp.mul hφd using 1; ring
+    have hh_santi : StrictAntiOn h (Icc sStar 1) := by
+      apply strictAntiOn_of_deriv_neg (convex_Icc sStar 1)
+      · exact fun z _ => (hh_deriv z).continuousAt.continuousWithinAt
+      · intro z hz
+        rw [(hh_deriv z).deriv, interior_Icc] at *
+        exact mul_neg_of_pos_of_neg (Real.exp_pos _) (hg_neg z ⟨hz.1.le, hz.2⟩)
+    intro z hz
+    have hgt : h 1 < h z := hh_santi ⟨hz.1, hz.2.le⟩ ⟨hs_mem.2, le_rfl⟩ hz.2
+    have hh1 : h 1 = 0 := by simp [h, hφ1]
+    rw [hh1] at hgt
+    exact pos_of_mul_pos_right hgt (Real.exp_pos _).le
+  by_cases hle : z' ≤ sStar
+  · -- Compare `φ(z)` with `c * sinh(αp z)` on `[0, sStar]`, where `c = φ(sStar) / sinh(αp sStar) > 0`.
+    have hφs_pos : 0 < φ sStar := hφ_right_pos sStar ⟨le_rfl, hs_open.2⟩
+    have hshs_pos : 0 < Real.sinh (αp * sStar) := Real.sinh_pos_iff.mpr (mul_pos hαp hs_open.1)
+    set c := φ sStar / Real.sinh (αp * sStar)
+    have hc_pos : 0 < c := div_pos hφs_pos hshs_pos
+    let w : ℝ → ℝ := fun z => φ z - c * Real.sinh (αp * z)
+    have hw_d1 : ∀ z, HasDerivAt w (deriv φ z - c * (Real.cosh (αp * z) * αp)) z := fun z => by
+      have h1 := (hφ_d1 z).congr_deriv (hφ_d1 z).deriv.symm
+      have h2 : HasDerivAt (fun x => c * Real.sinh (αp * x)) (c * (Real.cosh (αp * z) * αp)) z :=
+        ((Real.hasDerivAt_sinh (αp * z)).comp z (by simpa using (hasDerivAt_id z).const_mul αp)).const_mul c
+      exact h1.sub h2
+    have hw_d2 : ∀ z, HasDerivAt (deriv w) (αp ^ 2 * φ z - q z - c * αp ^ 2 * Real.sinh (αp * z)) z := fun z => by
+      have heq : deriv w = fun x => deriv φ x - c * (Real.cosh (αp * x) * αp) :=
+        funext fun x => (hw_d1 x).deriv
+      rw [heq]
+      have h2 : HasDerivAt (fun x => c * (Real.cosh (αp * x) * αp)) (c * (Real.sinh (αp * z) * αp * αp)) z :=
+        (((Real.hasDerivAt_cosh (αp * z)).comp z (by simpa using (hasDerivAt_id z).const_mul αp)).mul_const αp).const_mul c
+      convert (hφ_d2 z).sub h2 using 1; ring
+    have hw_nn : ∀ z ∈ Icc (0 : ℝ) sStar, 0 ≤ w z := by
+      apply elliptic_min_principle_1d hs_open.1 (sq_pos_of_pos hαp)
+      · exact fun z _ => (hw_d1 z).continuousAt.continuousWithinAt
+      · exact fun z _ => (hw_d1 z).differentiableAt
+      · exact fun z _ => (hw_d2 z).differentiableAt
+      · simp [w, hφ0]
+      · dsimp [w, c]; rw [div_mul_cancel₀ _ hshs_pos.ne', sub_self]
+      · intro z hz
+        rw [(hw_d2 z).deriv]
+        have hq_nn : 0 ≤ q z := by rw [← hs_zero]; exact hq_anti.antitone hz.2.le
+        dsimp [w]; linarith
+    have hw_z' := hw_nn z' ⟨hz'.1.le, hle⟩
+    have hsh_z' : 0 < c * Real.sinh (αp * z') := mul_pos hc_pos (Real.sinh_pos_iff.mpr (mul_pos hαp hz'.1))
+    dsimp [w] at hw_z'
+    linarith
+  · push Not at hle
+    exact hφ_right_pos z' ⟨hle.le, hz'.2⟩
+
+/-- Helper: if `f(x) = c₁ sinh(α x) + c₂ sinh(α(1 - x))` (`α > 0`) is nonpositive at both
+endpoints of `[a, b]` (`a < b`), then `f(x) ≤ 0` on `[a, b]`. -/
+private lemma sinh_comb_nonpos_of_endpoints {α c₁ c₂ a b : ℝ} (hα : 0 < α) (hab : a < b)
+    (ha : c₁ * Real.sinh (α * a) + c₂ * Real.sinh (α * (1 - a)) ≤ 0)
+    (hb : c₁ * Real.sinh (α * b) + c₂ * Real.sinh (α * (1 - b)) ≤ 0) :
+    ∀ x ∈ Icc a b, c₁ * Real.sinh (α * x) + c₂ * Real.sinh (α * (1 - x)) ≤ 0 := by
+  let f : ℝ → ℝ := fun x => c₁ * Real.sinh (α * x) + c₂ * Real.sinh (α * (1 - x))
+  have hf1 : ∀ x, HasDerivAt f (c₁ * (Real.cosh (α * x) * α) - c₂ * (Real.cosh (α * (1 - x)) * α)) x := fun x => by
+    have h1 : HasDerivAt (fun t => c₁ * Real.sinh (α * t)) (c₁ * (Real.cosh (α * x) * α)) x := by
+      simpa [Function.comp_def] using
+        ((Real.hasDerivAt_sinh (α * x)).comp x (by simpa using (hasDerivAt_id x).const_mul α)).const_mul c₁
+    have h0 : HasDerivAt (fun t : ℝ => 1 - t) (-1) x := by simpa using (hasDerivAt_id x).const_sub (1 : ℝ)
+    have hlin : HasDerivAt (fun t : ℝ => α * (1 - t)) (-α) x := by
+      convert h0.const_mul α using 1; ring
+    have h2 : HasDerivAt (fun t => c₂ * Real.sinh (α * (1 - t))) (c₂ * (Real.cosh (α * (1 - x)) * (-α))) x := by
+      simpa [Function.comp_def] using ((Real.hasDerivAt_sinh (α * (1 - x))).comp x hlin).const_mul c₂
+    convert h1.add h2 using 1; ring
+  have hf2 : ∀ x, HasDerivAt (deriv f) (α ^ 2 * f x) x := fun x => by
+    have heq : deriv f = fun t => c₁ * (Real.cosh (α * t) * α) - c₂ * (Real.cosh (α * (1 - t)) * α) :=
+      funext fun t => (hf1 t).deriv
+    rw [heq]
+    have h1 : HasDerivAt (fun t => c₁ * (Real.cosh (α * t) * α)) (c₁ * (Real.sinh (α * x) * α * α)) x := by
+      simpa [Function.comp_def] using
+        (((Real.hasDerivAt_cosh (α * x)).comp x (by simpa using (hasDerivAt_id x).const_mul α)).mul_const α).const_mul c₁
+    have h0 : HasDerivAt (fun t : ℝ => 1 - t) (-1) x := by simpa using (hasDerivAt_id x).const_sub (1 : ℝ)
+    have hlin : HasDerivAt (fun t : ℝ => α * (1 - t)) (-α) x := by
+      convert h0.const_mul α using 1; ring
+    have h2 : HasDerivAt (fun t => c₂ * (Real.cosh (α * (1 - t)) * α)) (c₂ * (Real.sinh (α * (1 - x)) * (-α) * α)) x := by
+      simpa [Function.comp_def] using (((Real.hasDerivAt_cosh (α * (1 - x))).comp x hlin).mul_const α).const_mul c₂
+    convert h1.sub h2 using 1; dsimp [f]; ring
+  exact elliptic_max_principle_1d hab (sq_pos_of_pos hα)
+    (fun x _ => (hf1 x).continuousAt.continuousWithinAt)
+    (fun x _ => (hf1 x).differentiableAt)
+    (fun x _ => (hf2 x).differentiableAt)
+    ha hb (fun x _ => by rw [(hf2 x).deriv])
+
+set_option maxHeartbeats 400000 in
+/-- **Theorem 1(b)(i) — Strict pointwise Green's function comparison `0 < G_NS(z, z') < G_FS(z, z')`
+on `(0, 1)²` (Step 1.6 item 2):** for all `0 < αm < αp` and `(z, z') ∈ (0, 1)²`,
+1. `G_NS(0, z') = G_NS(1, z') = 0` and `∂_z G_NS(0, z') = ∂_z G_NS(1, z') = 0`;
+2. `0 < G_NS(z, z') < G_FS(z, z')`. -/
+theorem theorem1_part_b_i_strict_green_comparison {αp αm : ℝ} (hαm : 0 < αm) (hlt : αm < αp)
+    {z z' : ℝ} (hz : z ∈ Ioo (0 : ℝ) 1) (hz' : z' ∈ Ioo (0 : ℝ) 1) :
+    greenNS αp αm 0 z' = 0 ∧ greenNS αp αm 1 z' = 0 ∧
+    HasDerivAt (fun x => greenNS αp αm x z') 0 0 ∧
+    HasDerivAt (fun x => greenNS αp αm x z') 0 1 ∧
+    0 < greenNS αp αm z z' ∧ greenNS αp αm z z' < greenFS αp αm z z' := by
+  have hαp : 0 < αp := lt_trans hαm hlt
+  have hden : 0 < αp ^ 2 - αm ^ 2 := by nlinarith
+  have hsh_m : 0 < Real.sinh αm := Real.sinh_pos_iff.mpr hαm
+  have hsh_p : 0 < Real.sinh αp := Real.sinh_pos_iff.mpr hαp
+  obtain ⟨hM01_pos, hM_lt⟩ := green_matrix_order hαm hlt
+  have hM00_pos : 0 < greenM00 αp αm := lt_trans hM01_pos hM_lt
+  have hMden : 0 < greenM00 αp αm ^ 2 - greenM01 αp αm ^ 2 := by nlinarith
+  set A := greenA αp αm z'
+  set B := greenB αp αm z'
+  have hA_neg : A < 0 := by
+    dsimp [A, greenA]
+    have hphi := green_phi_pos hαm hlt (show 1 - z' ∈ Ioo (0 : ℝ) 1 from ⟨by linarith [hz'.2], by linarith [hz'.1]⟩)
+    rw [sub_sub_cancel] at hphi
+    exact div_neg_of_neg_of_pos (neg_lt_zero.mpr hphi) hMden
+  have hB_neg : B < 0 := by
+    dsimp [B, greenB]
+    exact div_neg_of_neg_of_pos (neg_lt_zero.mpr (green_phi_pos hαm hlt hz')) hMden
+  -- Step 1: Strict upper bound `G_NS(z, z') < G_FS(z, z')` directly from `A < 0, B < 0, hB > 0`!
+  have hlt_FS : greenNS αp αm z z' < greenFS αp αm z z' := by
+    unfold greenNS
+    have hh1 : 0 < hB αp αm (1 - z) := hB_pos hαm hlt ⟨by linarith [hz.2], by linarith [hz.1]⟩
+    have hh2 : 0 < hB αp αm z := hB_pos hαm hlt hz
+    change greenFS αp αm z z' + A * hB αp αm (1 - z) + B * hB αp αm z < greenFS αp αm z z'
+    nlinarith
+  -- Step 2: Regularity and ODE for `w(x) := greenNS αp αm x z'` on `[0, 1]`.
+  let w : ℝ → ℝ := fun x => greenNS αp αm x z'
+  let v : ℝ → ℝ := fun x =>
+    greenDirichlet αm x z' + A * (Real.sinh (αm * x) / Real.sinh αm) +
+      B * (Real.sinh (αm * (1 - x)) / Real.sinh αm)
+  -- Helper derivatives of `hB`
+  have hhB_d1 : ∀ x, HasDerivAt (hB αp αm)
+      ((-(αm * Real.cosh (αm * (1 - x)) / Real.sinh αm) +
+        αp * Real.cosh (αp * (1 - x)) / Real.sinh αp) / (αp ^ 2 - αm ^ 2)) x := fun x => by
+    have h1 : HasDerivAt (fun t : ℝ => 1 - t) (-1) x := by simpa using (hasDerivAt_id x).const_sub (1 : ℝ)
+    have hm : HasDerivAt (fun t : ℝ => Real.sinh (αm * (1 - t)) / Real.sinh αm)
+        ((Real.cosh (αm * (1 - x)) * (αm * (-1))) / Real.sinh αm) x :=
+      ((Real.hasDerivAt_sinh _).comp x (h1.const_mul αm)).div_const _
+    have hp : HasDerivAt (fun t : ℝ => Real.sinh (αp * (1 - t)) / Real.sinh αp)
+        ((Real.cosh (αp * (1 - x)) * (αp * (-1))) / Real.sinh αp) x :=
+      ((Real.hasDerivAt_sinh _).comp x (h1.const_mul αp)).div_const _
+    convert (hm.sub hp).div_const (αp ^ 2 - αm ^ 2) using 1
+    · ext t; simp [hB]
+    · ring
+  have hhB_d2 : ∀ x, HasDerivAt (deriv (hB αp αm))
+      (αp ^ 2 * hB αp αm x - Real.sinh (αm * (1 - x)) / Real.sinh αm) x := fun x => by
+    have heq : deriv (hB αp αm) = fun t =>
+        ((-(αm * Real.cosh (αm * (1 - t)) / Real.sinh αm) +
+          αp * Real.cosh (αp * (1 - t)) / Real.sinh αp) / (αp ^ 2 - αm ^ 2)) :=
+      funext fun t => (hhB_d1 t).deriv
+    rw [heq]
+    have h1 : HasDerivAt (fun t : ℝ => 1 - t) (-1) x := by simpa using (hasDerivAt_id x).const_sub (1 : ℝ)
+    have hm : HasDerivAt (fun t : ℝ => -(αm * Real.cosh (αm * (1 - t)) / Real.sinh αm))
+        (-(αm * (Real.sinh (αm * (1 - x)) * (αm * (-1))) / Real.sinh αm)) x :=
+      (((Real.hasDerivAt_cosh _).comp x (h1.const_mul αm)).const_mul αm |>.div_const _).neg
+    have hp : HasDerivAt (fun t : ℝ => αp * Real.cosh (αp * (1 - t)) / Real.sinh αp)
+        (αp * (Real.sinh (αp * (1 - x)) * (αp * (-1))) / Real.sinh αp) x :=
+      ((Real.hasDerivAt_cosh _).comp x (h1.const_mul αp)).const_mul αp |>.div_const _
+    convert (hm.add hp).div_const (αp ^ 2 - αm ^ 2) using 1
+    unfold hB; field_simp [hden.ne', hsh_m.ne', hsh_p.ne']; ring
+  -- Explicit piecewise formula for `greenFS_d1`:
+  let gFS_d1 : ℝ → ℝ := fun x =>
+    if x ≤ z' then
+      (Real.cosh (αm * x) * Real.sinh (αm * (1 - z')) / Real.sinh αm -
+       Real.cosh (αp * x) * Real.sinh (αp * (1 - z')) / Real.sinh αp) / (αp ^ 2 - αm ^ 2)
+    else
+      (-Real.sinh (αm * z') * Real.cosh (αm * (1 - x)) / Real.sinh αm -
+       (-Real.sinh (αp * z') * Real.cosh (αp * (1 - x)) / Real.sinh αp)) / (αp ^ 2 - αm ^ 2)
+  have hgFS_left_d1 : ∀ x ≤ z', HasDerivWithinAt (fun t => greenFS αp αm t z') (gFS_d1 x) (Iic z') x := by
+    intro x hx
+    have hEq : EqOn (fun t => greenFS αp αm t z')
+        (fun t => (Real.sinh (αm * t) * Real.sinh (αm * (1 - z')) / (αm * Real.sinh αm) -
+          Real.sinh (αp * t) * Real.sinh (αp * (1 - z')) / (αp * Real.sinh αp)) / (αp ^ 2 - αm ^ 2))
+        (Iic z') := fun t ht => by
+      simp [greenFS, greenDirichlet, min_eq_left ht, max_eq_right ht]
+    have hd : HasDerivAt
+        (fun t => (Real.sinh (αm * t) * Real.sinh (αm * (1 - z')) / (αm * Real.sinh αm) -
+          Real.sinh (αp * t) * Real.sinh (αp * (1 - z')) / (αp * Real.sinh αp)) / (αp ^ 2 - αm ^ 2))
+        (gFS_d1 x) x := by
+      have hm : HasDerivAt (fun t => Real.sinh (αm * t) * Real.sinh (αm * (1 - z')) / (αm * Real.sinh αm))
+          (Real.cosh (αm * x) * αm * Real.sinh (αm * (1 - z')) / (αm * Real.sinh αm)) x :=
+        (((Real.hasDerivAt_sinh (αm * x)).comp x (by simpa using (hasDerivAt_id x).const_mul αm)).mul_const
+          (Real.sinh (αm * (1 - z')))).div_const (αm * Real.sinh αm)
+      have hp : HasDerivAt (fun t => Real.sinh (αp * t) * Real.sinh (αp * (1 - z')) / (αp * Real.sinh αp))
+          (Real.cosh (αp * x) * αp * Real.sinh (αp * (1 - z')) / (αp * Real.sinh αp)) x :=
+        (((Real.hasDerivAt_sinh (αp * x)).comp x (by simpa using (hasDerivAt_id x).const_mul αp)).mul_const
+          (Real.sinh (αp * (1 - z')))).div_const (αp * Real.sinh αp)
+      convert (hm.sub hp).div_const (αp ^ 2 - αm ^ 2) using 1
+      dsimp only [gFS_d1]; simp only [hx, ↓reduceIte]
+      field_simp [hαm.ne', hαp.ne', hsh_m.ne', hsh_p.ne', hden.ne']
+    exact hd.hasDerivWithinAt.congr hEq (hEq hx)
+  have hgFS_right_d1 : ∀ x ≥ z', HasDerivWithinAt (fun t => greenFS αp αm t z') (gFS_d1 x) (Ici z') x := by
+    intro x hx
+    have hEq : EqOn (fun t => greenFS αp αm t z')
+        (fun t => (Real.sinh (αm * z') * Real.sinh (αm * (1 - t)) / (αm * Real.sinh αm) -
+          Real.sinh (αp * z') * Real.sinh (αp * (1 - t)) / (αp * Real.sinh αp)) / (αp ^ 2 - αm ^ 2))
+        (Ici z') := fun t ht => by
+      simp [greenFS, greenDirichlet, min_eq_right ht, max_eq_left ht]
+    have hd : HasDerivAt
+        (fun t => (Real.sinh (αm * z') * Real.sinh (αm * (1 - t)) / (αm * Real.sinh αm) -
+          Real.sinh (αp * z') * Real.sinh (αp * (1 - t)) / (αp * Real.sinh αp)) / (αp ^ 2 - αm ^ 2))
+        (gFS_d1 x) x := by
+      have h1 : HasDerivAt (fun t : ℝ => 1 - t) (-1) x := by simpa using (hasDerivAt_id x).const_sub (1 : ℝ)
+      have hm : HasDerivAt (fun t => Real.sinh (αm * z') * Real.sinh (αm * (1 - t)) / (αm * Real.sinh αm))
+          (Real.sinh (αm * z') * (Real.cosh (αm * (1 - x)) * (αm * (-1))) / (αm * Real.sinh αm)) x :=
+        (((Real.hasDerivAt_sinh (αm * (1 - x))).comp x (h1.const_mul αm)).const_mul
+          (Real.sinh (αm * z'))).div_const (αm * Real.sinh αm)
+      have hp : HasDerivAt (fun t => Real.sinh (αp * z') * Real.sinh (αp * (1 - t)) / (αp * Real.sinh αp))
+          (Real.sinh (αp * z') * (Real.cosh (αp * (1 - x)) * (αp * (-1))) / (αp * Real.sinh αp)) x :=
+        (((Real.hasDerivAt_sinh (αp * (1 - x))).comp x (h1.const_mul αp)).const_mul
+          (Real.sinh (αp * z'))).div_const (αp * Real.sinh αp)
+      convert (hm.sub hp).div_const (αp ^ 2 - αm ^ 2) using 1
+      by_cases hxz : x = z'
+      · rw [hxz]
+        dsimp only [gFS_d1]; simp only [le_rfl, ↓reduceIte]
+        have hadd_m : Real.cosh (αm * z') * Real.sinh (αm * (1 - z')) +
+            Real.sinh (αm * z') * Real.cosh (αm * (1 - z')) = Real.sinh αm := by
+          have := Real.sinh_add (αm * z') (αm * (1 - z'))
+          rw [show αm * z' + αm * (1 - z') = αm by ring] at this; linarith
+        have hadd_p : Real.cosh (αp * z') * Real.sinh (αp * (1 - z')) +
+            Real.sinh (αp * z') * Real.cosh (αp * (1 - z')) = Real.sinh αp := by
+          have := Real.sinh_add (αp * z') (αp * (1 - z'))
+          rw [show αp * z' + αp * (1 - z') = αp by ring] at this; linarith
+        have hcancel : Real.cosh (αm * z') * Real.sinh (αm * (1 - z')) / Real.sinh αm -
+            Real.cosh (αp * z') * Real.sinh (αp * (1 - z')) / Real.sinh αp =
+            -(Real.sinh (αm * z') * Real.cosh (αm * (1 - z')) / Real.sinh αm) +
+            Real.sinh (αp * z') * Real.cosh (αp * (1 - z')) / Real.sinh αp := by
+          have h1m : Real.cosh (αm * z') * Real.sinh (αm * (1 - z')) / Real.sinh αm +
+              Real.sinh (αm * z') * Real.cosh (αm * (1 - z')) / Real.sinh αm = 1 := by
+            rw [← add_div, hadd_m, div_self hsh_m.ne']
+          have h1p : Real.cosh (αp * z') * Real.sinh (αp * (1 - z')) / Real.sinh αp +
+              Real.sinh (αp * z') * Real.cosh (αp * (1 - z')) / Real.sinh αp = 1 := by
+            rw [← add_div, hadd_p, div_self hsh_p.ne']
+          linarith
+        rw [hcancel]
+        field_simp [hαm.ne', hαp.ne', hsh_m.ne', hsh_p.ne', hden.ne']; ring
+      · have hgt : ¬ x ≤ z' := not_le.mpr (lt_of_le_of_ne hx (Ne.symm hxz))
+        dsimp only [gFS_d1]; simp only [hgt, ↓reduceIte]
+        field_simp [hαm.ne', hαp.ne', hsh_m.ne', hsh_p.ne', hden.ne']
+    exact hd.hasDerivWithinAt.congr hEq (hEq hx)
+  have hgFS_d1 : ∀ x : ℝ, HasDerivAt (fun t => greenFS αp αm t z') (gFS_d1 x) x := by
+    intro x
+    rcases lt_trichotomy x z' with hlt_x | hxz | hgt_x
+    · exact (hgFS_left_d1 x hlt_x.le).hasDerivAt (Iic_mem_nhds hlt_x)
+    · subst hxz
+      have hu := (hgFS_left_d1 x le_rfl).union (hgFS_right_d1 x le_rfl)
+      rw [Set.Iic_union_Ici] at hu
+      exact hasDerivWithinAt_univ.mp hu
+    · exact (hgFS_right_d1 x hgt_x.le).hasDerivAt (Ici_mem_nhds hgt_x)
+  have hgFS_d2 : ∀ x : ℝ, HasDerivAt gFS_d1 (αp ^ 2 * greenFS αp αm x z' - greenDirichlet αm x z') x := by
+    intro x
+    have hleft : ∀ y ≤ z', HasDerivWithinAt gFS_d1 (αp ^ 2 * greenFS αp αm y z' - greenDirichlet αm y z') (Iic z') y := by
+      intro y hy
+      have hEq : EqOn gFS_d1
+          (fun t => (Real.cosh (αm * t) * Real.sinh (αm * (1 - z')) / Real.sinh αm -
+            Real.cosh (αp * t) * Real.sinh (αp * (1 - z')) / Real.sinh αp) / (αp ^ 2 - αm ^ 2))
+          (Iic z') := fun t ht => by dsimp only [gFS_d1]; simp only [Set.mem_Iic.mp ht, ↓reduceIte]
+      have hd : HasDerivAt
+          (fun t => (Real.cosh (αm * t) * Real.sinh (αm * (1 - z')) / Real.sinh αm -
+            Real.cosh (αp * t) * Real.sinh (αp * (1 - z')) / Real.sinh αp) / (αp ^ 2 - αm ^ 2))
+          (αp ^ 2 * greenFS αp αm y z' - greenDirichlet αm y z') y := by
+        have hm : HasDerivAt (fun t => Real.cosh (αm * t) * Real.sinh (αm * (1 - z')) / Real.sinh αm)
+            (Real.sinh (αm * y) * αm * Real.sinh (αm * (1 - z')) / Real.sinh αm) y :=
+          (((Real.hasDerivAt_cosh (αm * y)).comp y (by simpa using (hasDerivAt_id y).const_mul αm)).mul_const
+            (Real.sinh (αm * (1 - z')))).div_const (Real.sinh αm)
+        have hp : HasDerivAt (fun t => Real.cosh (αp * t) * Real.sinh (αp * (1 - z')) / Real.sinh αp)
+            (Real.sinh (αp * y) * αp * Real.sinh (αp * (1 - z')) / Real.sinh αp) y :=
+          (((Real.hasDerivAt_cosh (αp * y)).comp y (by simpa using (hasDerivAt_id y).const_mul αp)).mul_const
+            (Real.sinh (αp * (1 - z')))).div_const (Real.sinh αp)
+        convert (hm.sub hp).div_const (αp ^ 2 - αm ^ 2) using 1
+        dsimp only [greenFS, greenDirichlet]; rw [min_eq_left hy, max_eq_right hy]
+        field_simp [hαm.ne', hαp.ne', hsh_m.ne', hsh_p.ne', hden.ne']; ring
+      exact hd.hasDerivWithinAt.congr hEq (hEq hy)
+    have hright : ∀ y ≥ z', HasDerivWithinAt gFS_d1 (αp ^ 2 * greenFS αp αm y z' - greenDirichlet αm y z') (Ici z') y := by
+      intro y hy
+      have hEq : EqOn gFS_d1
+          (fun t => (-Real.sinh (αm * z') * Real.cosh (αm * (1 - t)) / Real.sinh αm -
+            (-Real.sinh (αp * z') * Real.cosh (αp * (1 - t)) / Real.sinh αp)) / (αp ^ 2 - αm ^ 2))
+          (Ici z') := fun t ht => by
+        by_cases htz : t = z'
+        · rw [htz]; dsimp only [gFS_d1]; simp only [le_rfl, ↓reduceIte]
+          have hadd_m : Real.cosh (αm * z') * Real.sinh (αm * (1 - z')) +
+              Real.sinh (αm * z') * Real.cosh (αm * (1 - z')) = Real.sinh αm := by
+            have := Real.sinh_add (αm * z') (αm * (1 - z'))
+            rw [show αm * z' + αm * (1 - z') = αm by ring] at this; linarith
+          have hadd_p : Real.cosh (αp * z') * Real.sinh (αp * (1 - z')) +
+              Real.sinh (αp * z') * Real.cosh (αp * (1 - z')) = Real.sinh αp := by
+            have := Real.sinh_add (αp * z') (αp * (1 - z'))
+            rw [show αp * z' + αp * (1 - z') = αp by ring] at this; linarith
+          have h1m : Real.cosh (αm * z') * Real.sinh (αm * (1 - z')) / Real.sinh αm +
+              Real.sinh (αm * z') * Real.cosh (αm * (1 - z')) / Real.sinh αm = 1 := by
+            rw [← add_div, hadd_m, div_self hsh_m.ne']
+          have h1p : Real.cosh (αp * z') * Real.sinh (αp * (1 - z')) / Real.sinh αp +
+              Real.sinh (αp * z') * Real.cosh (αp * (1 - z')) / Real.sinh αp = 1 := by
+            rw [← add_div, hadd_p, div_self hsh_p.ne']
+          have hnum : Real.cosh (αm * z') * Real.sinh (αm * (1 - z')) / Real.sinh αm -
+              Real.cosh (αp * z') * Real.sinh (αp * (1 - z')) / Real.sinh αp =
+              -Real.sinh (αm * z') * Real.cosh (αm * (1 - z')) / Real.sinh αm -
+              (-Real.sinh (αp * z') * Real.cosh (αp * (1 - z')) / Real.sinh αp) := by
+            have hneg1 : -Real.sinh (αm * z') * Real.cosh (αm * (1 - z')) / Real.sinh αm =
+                -(Real.sinh (αm * z') * Real.cosh (αm * (1 - z')) / Real.sinh αm) := by ring
+            have hneg2 : -Real.sinh (αp * z') * Real.cosh (αp * (1 - z')) / Real.sinh αp =
+                -(Real.sinh (αp * z') * Real.cosh (αp * (1 - z')) / Real.sinh αp) := by ring
+            linarith
+          rw [hnum]
+        · have hgt : ¬ t ≤ z' := not_le.mpr (lt_of_le_of_ne ht (Ne.symm htz))
+          dsimp only [gFS_d1]; simp only [hgt, ↓reduceIte]
+      have hd : HasDerivAt
+          (fun t => (-Real.sinh (αm * z') * Real.cosh (αm * (1 - t)) / Real.sinh αm -
+            (-Real.sinh (αp * z') * Real.cosh (αp * (1 - t)) / Real.sinh αp)) / (αp ^ 2 - αm ^ 2))
+          (αp ^ 2 * greenFS αp αm y z' - greenDirichlet αm y z') y := by
+        have h1 : HasDerivAt (fun t : ℝ => 1 - t) (-1) y := by simpa using (hasDerivAt_id y).const_sub (1 : ℝ)
+        have hm : HasDerivAt (fun t => -Real.sinh (αm * z') * Real.cosh (αm * (1 - t)) / Real.sinh αm)
+            ((-Real.sinh (αm * z')) * (Real.sinh (αm * (1 - y)) * (αm * (-1))) / Real.sinh αm) y :=
+          (((Real.hasDerivAt_cosh (αm * (1 - y))).comp y (h1.const_mul αm)).const_mul
+            (-Real.sinh (αm * z'))).div_const (Real.sinh αm)
+        have hp : HasDerivAt (fun t => -Real.sinh (αp * z') * Real.cosh (αp * (1 - t)) / Real.sinh αp)
+            ((-Real.sinh (αp * z')) * (Real.sinh (αp * (1 - y)) * (αp * (-1))) / Real.sinh αp) y :=
+          (((Real.hasDerivAt_cosh (αp * (1 - y))).comp y (h1.const_mul αp)).const_mul
+            (-Real.sinh (αp * z'))).div_const (Real.sinh αp)
+        convert (hm.sub hp).div_const (αp ^ 2 - αm ^ 2) using 1
+        dsimp only [greenFS, greenDirichlet]; rw [min_eq_right hy, max_eq_left hy]
+        field_simp [hαm.ne', hαp.ne', hsh_m.ne', hsh_p.ne', hden.ne']; ring
+      exact hd.hasDerivWithinAt.congr hEq (hEq hy)
+    rcases lt_trichotomy x z' with hlt_x | hxz | hgt_x
+    · exact (hleft x hlt_x.le).hasDerivAt (Iic_mem_nhds hlt_x)
+    · subst hxz
+      have hu := (hleft x le_rfl).union (hright x le_rfl)
+      rw [Set.Iic_union_Ici] at hu
+      exact hasDerivWithinAt_univ.mp hu
+    · exact (hright x hgt_x.le).hasDerivAt (Ici_mem_nhds hgt_x)
+  -- Derivatives and boundary conditions of `w(x) = greenNS αp αm x z'`:
+  have hw_d1 : ∀ x : ℝ, HasDerivAt w
+      (gFS_d1 x - A * deriv (hB αp αm) (1 - x) + B * deriv (hB αp αm) x) x := fun x => by
+    have h1 : HasDerivAt (fun t : ℝ => 1 - t) (-1) x := by simpa using (hasDerivAt_id x).const_sub (1 : ℝ)
+    have ha := (((hhB_d1 (1 - x)).congr_deriv (hhB_d1 (1 - x)).deriv.symm).comp x h1).const_mul A
+    have hb := ((hhB_d1 x).congr_deriv (hhB_d1 x).deriv.symm).const_mul B
+    convert ((hgFS_d1 x).add ha).add hb using 1
+    · ext t; rfl
+    · ring
+  have hw_d2 : ∀ x : ℝ, HasDerivAt (deriv w) (αp ^ 2 * w x - v x) x := fun x => by
+    have heq : deriv w = fun t => gFS_d1 t - A * deriv (hB αp αm) (1 - t) + B * deriv (hB αp αm) t :=
+      funext fun t => (hw_d1 t).deriv
+    rw [heq]
+    have h1 : HasDerivAt (fun t : ℝ => 1 - t) (-1) x := by simpa using (hasDerivAt_id x).const_sub (1 : ℝ)
+    have ha := ((hhB_d2 (1 - x)).comp x h1).const_mul A
+    have hb := (hhB_d2 x).const_mul B
+    convert ((hgFS_d2 x).sub ha).add hb using 1
+    · ext t; rfl
+    · simp only [w, v, greenNS, sub_sub_cancel]; ring
+  have hw0 : w 0 = 0 := by
+    simp [w, greenNS, greenFS, greenDirichlet, hB, min_eq_left hz'.1.le, hsh_m.ne', hsh_p.ne']
+  have hw1 : w 1 = 0 := by
+    simp [w, greenNS, greenFS, greenDirichlet, hB, max_eq_left hz'.2.le, hsh_m.ne', hsh_p.ne']
+  have hw'_0_val : gFS_d1 0 - A * deriv (hB αp αm) (1 - 0) + B * deriv (hB αp αm) 0 = 0 := by
+    simp only [sub_zero, gFS_d1, hz'.1.le, ↓reduceIte, mul_zero, Real.cosh_zero, one_mul]
+    rw [(hhB_d1 1).deriv, (hhB_d1 0).deriv]
+    simp only [sub_self, sub_zero, mul_zero, Real.cosh_zero, mul_one]
+    have hM00_eq : (-(αm * Real.cosh αm / Real.sinh αm) + αp * Real.cosh αp / Real.sinh αp) / (αp ^ 2 - αm ^ 2) =
+        greenM00 αp αm := by
+      unfold greenM00; rw [Real.coth_eq_cosh_div_sinh, Real.coth_eq_cosh_div_sinh]; ring
+    have hM01_eq : (-(αm / Real.sinh αm) + αp / Real.sinh αp) / (αp ^ 2 - αm ^ 2) = -greenM01 αp αm := by
+      unfold greenM01; ring
+    rw [hM00_eq, hM01_eq]
+    have hhBz' : (Real.sinh (αm * (1 - z')) / Real.sinh αm - Real.sinh (αp * (1 - z')) / Real.sinh αp) /
+        (αp ^ 2 - αm ^ 2) = hB αp αm z' := rfl
+    rw [hhBz']
+    dsimp [A, B, greenA, greenB]
+    field_simp [hMden.ne']; ring
+  have hw'_1_val : gFS_d1 1 - A * deriv (hB αp αm) (1 - 1) + B * deriv (hB αp αm) 1 = 0 := by
+    simp only [sub_self, gFS_d1, show ¬ (1 : ℝ) ≤ z' by linarith [hz'.2], ↓reduceIte, mul_zero,
+      Real.cosh_zero, mul_one]
+    rw [(hhB_d1 0).deriv, (hhB_d1 1).deriv]
+    simp only [sub_self, sub_zero, mul_zero, Real.cosh_zero, mul_one]
+    have hM00_eq : (-(αm * Real.cosh αm / Real.sinh αm) + αp * Real.cosh αp / Real.sinh αp) / (αp ^ 2 - αm ^ 2) =
+        greenM00 αp αm := by
+      unfold greenM00; rw [Real.coth_eq_cosh_div_sinh, Real.coth_eq_cosh_div_sinh]; ring
+    have hM01_eq : (-(αm / Real.sinh αm) + αp / Real.sinh αp) / (αp ^ 2 - αm ^ 2) = -greenM01 αp αm := by
+      unfold greenM01; ring
+    rw [hM00_eq, hM01_eq]
+    have hhB1z' : (-Real.sinh (αm * z') / Real.sinh αm - -Real.sinh (αp * z') / Real.sinh αp) /
+        (αp ^ 2 - αm ^ 2) = -hB αp αm (1 - z') := by
+      unfold hB; simp only [sub_sub_cancel]; ring
+    rw [hhB1z']
+    dsimp [A, B, greenA, greenB]
+    field_simp [hMden.ne']; ring
+  have hw'_0 : HasDerivAt w 0 0 := (hw_d1 0).congr_deriv hw'_0_val
+  have hw'_1 : HasDerivAt w 0 1 := (hw_d1 1).congr_deriv hw'_1_val
+  -- Step 3: Prove `0 < v z'` using our 2-line integrating factor!
+  have hv0 : v 0 = B := by
+    simp [v, greenDirichlet, min_eq_left hz'.1.le, hsh_m.ne']
+  have hv1 : v 1 = A := by
+    simp [v, greenDirichlet, max_eq_left hz'.2.le, hsh_m.ne']
+  have hv_cont : Continuous v := by unfold v greenDirichlet; fun_prop
+  -- Explicit linear-combination representation of `v` on `[0, z']` and `[z', 1]`:
+  set cL : ℝ := Real.sinh (αm * (1 - z')) / (αm * Real.sinh αm) + A / Real.sinh αm
+  set cR : ℝ := Real.sinh (αm * z') / (αm * Real.sinh αm) + B / Real.sinh αm
+  have hv_left : ∀ x ≤ z', v x = cL * Real.sinh (αm * x) + (B / Real.sinh αm) * Real.sinh (αm * (1 - x)) := by
+    intro x hx; dsimp [v, greenDirichlet, cL]; rw [min_eq_left hx, max_eq_right hx]; ring
+  have hv_right : ∀ x ≥ z', v x = (A / Real.sinh αm) * Real.sinh (αm * x) + cR * Real.sinh (αm * (1 - x)) := by
+    intro x hx; dsimp [v, greenDirichlet, cR]; rw [min_eq_right hx, max_eq_left hx]; ring
+  -- Integrating factor forward from `0`: if `v ≤ 0` on `[0, x₀]` (`x₀ > 0`) and `v 0 = B < 0`, then `w > 0` on `(0, x₀]`.
+  have hForwardPos : ∀ x₀ ∈ Ioc (0 : ℝ) 1, (∀ x ∈ Icc (0 : ℝ) x₀, v x ≤ 0) →
+      ∀ x ∈ Ioc (0 : ℝ) x₀, 0 < w x := by
+    intro x₀ hx₀ hv_np
+    let gF : ℝ → ℝ := fun x => Real.exp (-(αp * x)) * (deriv w x + αp * w x)
+    have hgF_deriv : ∀ x, HasDerivAt gF (Real.exp (-(αp * x)) * (-v x)) x := fun x => by
+      have hexp : HasDerivAt (fun t => Real.exp (-(αp * t))) (Real.exp (-(αp * x)) * (-αp)) x := by
+        simpa using ((hasDerivAt_id x).const_mul αp).neg.exp
+      have hbr : HasDerivAt (fun t => deriv w t + αp * w t) ((αp ^ 2 * w x - v x) + αp * deriv w x) x :=
+        (hw_d2 x).add (((hw_d1 x).congr_deriv (hw_d1 x).deriv.symm).const_mul αp)
+      convert hexp.mul hbr using 1; ring
+    have hgF0 : gF 0 = 0 := by simp [gF, hw0, hw'_0.deriv]
+    have hgF_mono : MonotoneOn gF (Icc 0 x₀) := by
+      apply monotoneOn_of_deriv_nonneg (convex_Icc 0 x₀)
+      · exact fun x _ => (hgF_deriv x).continuousAt.continuousWithinAt
+      · exact fun x _ => (hgF_deriv x).differentiableAt.differentiableWithinAt
+      · intro x hx; rw [(hgF_deriv x).deriv]; rw [interior_Icc] at hx
+        exact mul_nonneg (Real.exp_pos _).le (by linarith [hv_np x ⟨hx.1.le, hx.2.le⟩])
+    -- Moreover `gF'(0) = -B > 0`, so `gF x > 0` for all `x ∈ (0, x₀]`!
+    have hgF_pos : ∀ x ∈ Ioc (0 : ℝ) x₀, 0 < gF x := by
+      intro x hx
+      -- Use MVT on `[0, δ]` where `v < 0` on `[0, δ]` (by continuity of `v` at `0`):
+      have hv0_neg : v 0 < 0 := by rw [hv0]; exact hB_neg
+      have hv_ev : ∀ᶠ t in 𝓝 (0 : ℝ), v t < 0 := hv_cont.continuousAt.eventually (gt_mem_nhds hv0_neg)
+      rw [Metric.eventually_nhds_iff] at hv_ev
+      obtain ⟨r, hr_pos, hr⟩ := hv_ev
+      set δ := min x (r / 2)
+      have hδ_pos : 0 < δ := lt_min hx.1 (half_pos hr_pos)
+      obtain ⟨c, hc, hce⟩ := exists_hasDerivAt_eq_slope gF (fun t => Real.exp (-(αp * t)) * (-v t)) hδ_pos
+        (fun t _ => (hgF_deriv t).continuousAt.continuousWithinAt) (fun t _ => hgF_deriv t)
+      rw [hgF0, sub_zero, sub_zero] at hce
+      have hvc : v c < 0 := hr (by rw [Real.dist_eq, sub_zero, abs_of_pos hc.1]; linarith [hc.2, min_le_right x (r / 2)])
+      have hpos_slope : 0 < Real.exp (-(αp * c)) * (-v c) := mul_pos (Real.exp_pos _) (by linarith)
+      rw [hce, lt_div_iff₀ hδ_pos, zero_mul] at hpos_slope
+      have hmono_x : gF δ ≤ gF x := hgF_mono ⟨hδ_pos.le, le_trans (min_le_left _ _) hx.2⟩ ⟨hx.1.le, hx.2⟩ (min_le_left _ _)
+      linarith
+    let hF : ℝ → ℝ := fun x => Real.exp (αp * x) * w x
+    have hhF_deriv : ∀ x, HasDerivAt hF (Real.exp (αp * x) * (deriv w x + αp * w x)) x := fun x => by
+      have hexp : HasDerivAt (fun t => Real.exp (αp * t)) (Real.exp (αp * x) * αp) x := by
+        simpa using ((hasDerivAt_id x).const_mul αp).exp
+      have hwd : HasDerivAt w (deriv w x) x := (hw_d1 x).congr_deriv (hw_d1 x).deriv.symm
+      convert hexp.mul hwd using 1; ring
+    have hhF_smono : StrictMonoOn hF (Icc 0 x₀) := by
+      apply strictMonoOn_of_deriv_pos (convex_Icc 0 x₀)
+      · exact fun x _ => (hhF_deriv x).continuousAt.continuousWithinAt
+      · intro x hx
+        rw [(hhF_deriv x).deriv]; rw [interior_Icc] at hx
+        have hg_p := hgF_pos x ⟨hx.1, hx.2.le⟩
+        have hbr : 0 < deriv w x + αp * w x := pos_of_mul_pos_right hg_p (Real.exp_pos _).le
+        exact mul_pos (Real.exp_pos _) hbr
+    intro x hx
+    have hgt : hF 0 < hF x := hhF_smono ⟨le_rfl, hx₀.1.le⟩ ⟨hx.1.le, hx.2⟩ hx.1
+    have hhF0 : hF 0 = 0 := by simp [hF, hw0]
+    rw [hhF0] at hgt
+    exact pos_of_mul_pos_right hgt (Real.exp_pos _).le
+  -- Integrating factor backward from `1`: if `v ≤ 0` on `[x₁, 1]` (`x₁ < 1`) and `v 1 = A < 0`, then `w > 0` on `[x₁, 1)`.
+  have hBackwardPos : ∀ x₁ ∈ Ico (0 : ℝ) 1, (∀ x ∈ Icc x₁ 1, v x ≤ 0) →
+      ∀ x ∈ Ico x₁ 1, 0 < w x := by
+    intro x₁ hx₁ hv_np
+    let gB : ℝ → ℝ := fun x => Real.exp (αp * x) * (deriv w x - αp * w x)
+    have hgB_deriv : ∀ x, HasDerivAt gB (Real.exp (αp * x) * (-v x)) x := fun x => by
+      have hexp : HasDerivAt (fun t => Real.exp (αp * t)) (Real.exp (αp * x) * αp) x := by
+        simpa using ((hasDerivAt_id x).const_mul αp).exp
+      have hbr : HasDerivAt (fun t => deriv w t - αp * w t) ((αp ^ 2 * w x - v x) - αp * deriv w x) x :=
+        (hw_d2 x).sub (((hw_d1 x).congr_deriv (hw_d1 x).deriv.symm).const_mul αp)
+      convert hexp.mul hbr using 1; ring
+    have hgB1 : gB 1 = 0 := by simp [gB, hw1, hw'_1.deriv]
+    have hgB_mono : MonotoneOn gB (Icc x₁ 1) := by
+      apply monotoneOn_of_deriv_nonneg (convex_Icc x₁ 1)
+      · exact fun x _ => (hgB_deriv x).continuousAt.continuousWithinAt
+      · exact fun x _ => (hgB_deriv x).differentiableAt.differentiableWithinAt
+      · intro x hx; rw [(hgB_deriv x).deriv]; rw [interior_Icc] at hx
+        exact mul_nonneg (Real.exp_pos _).le (by linarith [hv_np x ⟨hx.1.le, hx.2.le⟩])
+    have hgB_neg : ∀ x ∈ Ico x₁ 1, gB x < 0 := by
+      intro x hx
+      have hv1_neg : v 1 < 0 := by rw [hv1]; exact hA_neg
+      have hv_ev : ∀ᶠ t in 𝓝 (1 : ℝ), v t < 0 := hv_cont.continuousAt.eventually (gt_mem_nhds hv1_neg)
+      rw [Metric.eventually_nhds_iff] at hv_ev
+      obtain ⟨r, hr_pos, hr⟩ := hv_ev
+      set δ := min (1 - x) (r / 2)
+      have hδ_pos : 0 < δ := lt_min (sub_pos.mpr hx.2) (half_pos hr_pos)
+      obtain ⟨c, hc, hce⟩ := exists_hasDerivAt_eq_slope gB (fun t => Real.exp (αp * t) * (-v t))
+        (show 1 - δ < 1 by linarith)
+        (fun t _ => (hgB_deriv t).continuousAt.continuousWithinAt) (fun t _ => hgB_deriv t)
+      rw [hgB1, zero_sub, sub_sub_cancel] at hce
+      have hvc : v c < 0 := hr (by
+        rw [Real.dist_eq, abs_lt]
+        refine ⟨?_, ?_⟩
+        · linarith [hc.1, hr_pos, min_le_right (1 - x) (r / 2)]
+        · linarith [hc.2, hr_pos])
+      have hpos_slope : 0 < Real.exp (αp * c) * (-v c) := mul_pos (Real.exp_pos _) (by linarith)
+      rw [hce, lt_div_iff₀ hδ_pos, zero_mul] at hpos_slope
+      have hmono_x : gB x ≤ gB (1 - δ) := hgB_mono ⟨hx.1, hx.2.le⟩ ⟨by linarith [hx.1, min_le_left (1 - x) (r / 2)], by linarith⟩
+        (by linarith [min_le_left (1 - x) (r / 2)])
+      linarith
+    let hB_if : ℝ → ℝ := fun x => Real.exp (-(αp * x)) * w x
+    have hhB_if_deriv : ∀ x, HasDerivAt hB_if (Real.exp (-(αp * x)) * (deriv w x - αp * w x)) x := fun x => by
+      have hexp : HasDerivAt (fun t => Real.exp (-(αp * t))) (Real.exp (-(αp * x)) * (-αp)) x := by
+        simpa using ((hasDerivAt_id x).const_mul αp).neg.exp
+      have hwd : HasDerivAt w (deriv w x) x := (hw_d1 x).congr_deriv (hw_d1 x).deriv.symm
+      convert hexp.mul hwd using 1; ring
+    have hhB_santi : StrictAntiOn hB_if (Icc x₁ 1) := by
+      apply strictAntiOn_of_deriv_neg (convex_Icc x₁ 1)
+      · exact fun x _ => (hhB_if_deriv x).continuousAt.continuousWithinAt
+      · intro x hx
+        rw [(hhB_if_deriv x).deriv]; rw [interior_Icc] at hx
+        have hg_n := hgB_neg x ⟨hx.1.le, hx.2⟩
+        have hbr : deriv w x - αp * w x < 0 := neg_of_mul_neg_right hg_n (Real.exp_pos _).le
+        exact mul_neg_of_pos_of_neg (Real.exp_pos _) hbr
+    intro x hx
+    have hgt : hB_if 1 < hB_if x := hhB_santi ⟨hx.1, hx.2.le⟩ ⟨hx₁.2.le, le_rfl⟩ hx.2
+    have hh1 : hB_if 1 = 0 := by simp [hB_if, hw1]
+    rw [hh1] at hgt
+    exact pos_of_mul_pos_right hgt (Real.exp_pos _).le
+  -- Prove `0 < v z'`: otherwise `v ≤ 0` on all of `[0, 1]`, giving `0 < w 1 = 0`!
+  have hv_z'_pos : 0 < v z' := by
+    by_contra hnp
+    push Not at hnp
+    have hv_all_np : ∀ x ∈ Icc (0 : ℝ) 1, v x ≤ 0 := by
+      intro x hx
+      by_cases hxz : x ≤ z'
+      · have hle := sinh_comb_nonpos_of_endpoints (c₁ := cL) (c₂ := B / Real.sinh αm) hαm hz'.1
+          (by rw [← hv_left 0 hz'.1.le, hv0]; exact hB_neg.le)
+          (by rw [← hv_left z' le_rfl]; exact hnp)
+        rw [hv_left x hxz]; exact hle x ⟨hx.1, hxz⟩
+      · push Not at hxz
+        have hle := sinh_comb_nonpos_of_endpoints (c₁ := A / Real.sinh αm) (c₂ := cR) hαm hz'.2
+          (by rw [← hv_right z' le_rfl]; exact hnp)
+          (by rw [← hv_right 1 hz'.2.le, hv1]; exact hA_neg.le)
+        rw [hv_right x hxz.le]; exact hle x ⟨hxz.le, hx.2⟩
+    have hw1_pos := hForwardPos 1 ⟨zero_lt_one, le_rfl⟩ hv_all_np 1 ⟨zero_lt_one, le_rfl⟩
+    linarith [hw1]
+  -- Step 4: Since `v(0) = B < 0 < v(z')` and `v(1) = A < 0 < v(z')`, `cL > 0` and `cR > 0`,
+  -- so `v` is strictly increasing on `[0, z']` with root `zL ∈ (0, z')` and strictly decreasing
+  -- on `[z', 1]` with root `zR ∈ (z', 1)`.
+  have hcL_pos : 0 < cL := by
+    have hvz' := hv_left z' le_rfl
+    have hsh1 : 0 < Real.sinh (αm * z') := Real.sinh_pos_iff.mpr (mul_pos hαm hz'.1)
+    have hsh2 : 0 < Real.sinh (αm * (1 - z')) := Real.sinh_pos_iff.mpr (mul_pos hαm (by linarith [hz'.2]))
+    have hBterm : (B / Real.sinh αm) * Real.sinh (αm * (1 - z')) < 0 :=
+      mul_neg_of_neg_of_pos (div_neg_of_neg_of_pos hB_neg hsh_m) hsh2
+    have h1 : 0 < cL * Real.sinh (αm * z') := by linarith
+    exact pos_of_mul_pos_left h1 hsh1.le
+  have hcR_pos : 0 < cR := by
+    have hvz' := hv_right z' le_rfl
+    have hsh1 : 0 < Real.sinh (αm * z') := Real.sinh_pos_iff.mpr (mul_pos hαm hz'.1)
+    have hsh2 : 0 < Real.sinh (αm * (1 - z')) := Real.sinh_pos_iff.mpr (mul_pos hαm (by linarith [hz'.2]))
+    have hAterm : (A / Real.sinh αm) * Real.sinh (αm * z') < 0 :=
+      mul_neg_of_neg_of_pos (div_neg_of_neg_of_pos hA_neg hsh_m) hsh1
+    have h1 : 0 < cR * Real.sinh (αm * (1 - z')) := by linarith
+    exact pos_of_mul_pos_left h1 hsh2.le
+  have hv_smono_L : StrictMonoOn v (Icc 0 z') := by
+    intro x₁ hx₁ x₂ hx₂ h12
+    rw [hv_left x₁ hx₁.2, hv_left x₂ hx₂.2]
+    have h1 := Real.sinh_strictMono (show αm * x₁ < αm * x₂ by nlinarith)
+    have h2 := Real.sinh_strictMono (show αm * (1 - x₂) < αm * (1 - x₁) by nlinarith)
+    have hBneg : B / Real.sinh αm < 0 := div_neg_of_neg_of_pos hB_neg hsh_m
+    nlinarith
+  have hv_santi_R : StrictAntiOn v (Icc z' 1) := by
+    intro x₁ hx₁ x₂ hx₂ h12
+    rw [hv_right x₁ hx₁.1, hv_right x₂ hx₂.1]
+    have h1 := Real.sinh_strictMono (show αm * x₁ < αm * x₂ by nlinarith)
+    have h2 := Real.sinh_strictMono (show αm * (1 - x₂) < αm * (1 - x₁) by nlinarith)
+    have hAneg : A / Real.sinh αm < 0 := div_neg_of_neg_of_pos hA_neg hsh_m
+    nlinarith
+  obtain ⟨zL, hzL_mem, hzL_zero⟩ := intermediate_value_Icc hz'.1.le
+    hv_cont.continuousOn (show (0 : ℝ) ∈ Icc (v 0) (v z') by rw [hv0]; exact ⟨hB_neg.le, hv_z'_pos.le⟩)
+  have hzL_open : zL ∈ Ioo (0 : ℝ) z' := by
+    refine ⟨lt_of_le_of_ne hzL_mem.1 ?_, lt_of_le_of_ne hzL_mem.2 ?_⟩
+    · rintro rfl; linarith [hv0]
+    · rintro rfl; linarith
+  obtain ⟨zR, hzR_mem, hzR_zero⟩ := intermediate_value_Icc' hz'.2.le
+    hv_cont.continuousOn (show (0 : ℝ) ∈ Icc (v 1) (v z') by rw [hv1]; exact ⟨hA_neg.le, hv_z'_pos.le⟩)
+  have hzR_open : zR ∈ Ioo z' 1 := by
+    refine ⟨lt_of_le_of_ne hzR_mem.1 ?_, lt_of_le_of_ne hzR_mem.2 ?_⟩
+    · rintro rfl; linarith
+    · rintro rfl; linarith [hv1]
+  have hw_L : ∀ x ∈ Ioc (0 : ℝ) zL, 0 < w x :=
+    hForwardPos zL ⟨hzL_open.1, le_trans hzL_open.2.le hz'.2.le⟩ fun x hx => by
+      rw [← hzL_zero]; exact hv_smono_L.monotoneOn ⟨hx.1, le_trans hx.2 hzL_open.2.le⟩ hzL_mem hx.2
+  have hw_R : ∀ x ∈ Ico zR 1, 0 < w x :=
+    hBackwardPos zR ⟨le_trans hz'.1.le hzR_open.1.le, hzR_open.2⟩ fun x hx => by
+      rw [← hzR_zero]; exact hv_santi_R.antitoneOn hzR_mem ⟨le_trans hzR_open.1.le hx.1, hx.2⟩ hx.1
+  -- Step 5: On `[zL, zR]`, `v ≥ 0` and `w(zL) > 0, w(zR) > 0`, so compare with positive barrier
+  -- `m * (sinh(αp(x - zL)) + sinh(αp(zR - x))) / sinh(αp(zR - zL))` via `elliptic_min_principle_1d`!
+  have hw_mid : ∀ x ∈ Icc zL zR, 0 < w x := by
+    have hzL_lt_zR : zL < zR := lt_trans hzL_open.2 hzR_open.1
+    have hw_zL : 0 < w zL := hw_L zL ⟨hzL_open.1, le_rfl⟩
+    have hw_zR : 0 < w zR := hw_R zR ⟨le_rfl, hzR_open.2⟩
+    set m := min (w zL) (w zR)
+    have hm_pos : 0 < m := lt_min hw_zL hw_zR
+    have hshD : 0 < Real.sinh (αp * (zR - zL)) := Real.sinh_pos_iff.mpr (mul_pos hαp (sub_pos.mpr hzL_lt_zR))
+    let bar : ℝ → ℝ := fun x =>
+      m * (Real.sinh (αp * (x - zL)) + Real.sinh (αp * (zR - x))) / Real.sinh (αp * (zR - zL))
+    have hbar_d1 : ∀ x, HasDerivAt bar
+        (m * (Real.cosh (αp * (x - zL)) * αp - Real.cosh (αp * (zR - x)) * αp) /
+          Real.sinh (αp * (zR - zL))) x := fun x => by
+      have hlin1 : HasDerivAt (fun t : ℝ => αp * (t - zL)) αp x := by
+        simpa using ((hasDerivAt_id x).sub_const zL).const_mul αp
+      have h0 : HasDerivAt (fun t : ℝ => zR - t) (-1) x := by simpa using (hasDerivAt_id x).const_sub zR
+      have hlin2 : HasDerivAt (fun t : ℝ => αp * (zR - t)) (-αp) x := by
+        convert h0.const_mul αp using 1; ring
+      have h1 : HasDerivAt (fun t => Real.sinh (αp * (t - zL))) (Real.cosh (αp * (x - zL)) * αp) x := by
+        simpa [Function.comp_def] using (Real.hasDerivAt_sinh (αp * (x - zL))).comp x hlin1
+      have h2 : HasDerivAt (fun t => Real.sinh (αp * (zR - t))) (Real.cosh (αp * (zR - x)) * (-αp)) x := by
+        simpa [Function.comp_def] using (Real.hasDerivAt_sinh (αp * (zR - x))).comp x hlin2
+      convert ((h1.add h2).const_mul m).div_const (Real.sinh (αp * (zR - zL))) using 1; ring
+    have hbar_d2 : ∀ x, HasDerivAt (deriv bar) (αp ^ 2 * bar x) x := fun x => by
+      have heq : deriv bar = fun t =>
+          m * (Real.cosh (αp * (t - zL)) * αp - Real.cosh (αp * (zR - t)) * αp) /
+            Real.sinh (αp * (zR - zL)) := funext fun t => (hbar_d1 t).deriv
+      rw [heq]
+      have hlin1 : HasDerivAt (fun t : ℝ => αp * (t - zL)) αp x := by
+        simpa using ((hasDerivAt_id x).sub_const zL).const_mul αp
+      have h0 : HasDerivAt (fun t : ℝ => zR - t) (-1) x := by simpa using (hasDerivAt_id x).const_sub zR
+      have hlin2 : HasDerivAt (fun t : ℝ => αp * (zR - t)) (-αp) x := by
+        convert h0.const_mul αp using 1; ring
+      have h1 : HasDerivAt (fun t => Real.cosh (αp * (t - zL)) * αp) (Real.sinh (αp * (x - zL)) * αp * αp) x := by
+        simpa [Function.comp_def] using ((Real.hasDerivAt_cosh (αp * (x - zL))).comp x hlin1).mul_const αp
+      have h2 : HasDerivAt (fun t => Real.cosh (αp * (zR - t)) * αp) (Real.sinh (αp * (zR - x)) * (-αp) * αp) x := by
+        simpa [Function.comp_def] using ((Real.hasDerivAt_cosh (αp * (zR - x))).comp x hlin2).mul_const αp
+      convert ((h1.sub h2).const_mul m).div_const (Real.sinh (αp * (zR - zL))) using 1
+      dsimp [bar]; ring
+    have hdiff_nn : ∀ x ∈ Icc zL zR, 0 ≤ w x - bar x := by
+      apply elliptic_min_principle_1d hzL_lt_zR (sq_pos_of_pos hαp)
+      · exact fun x _ => ((hw_d1 x).sub (hbar_d1 x)).continuousAt.continuousWithinAt
+      · exact fun x _ => ((hw_d1 x).sub (hbar_d1 x)).differentiableAt
+      · intro x _
+        have heq : deriv (fun t => w t - bar t) = fun t => deriv w t - deriv bar t :=
+          funext fun t => by rw [((hw_d1 t).fun_sub (hbar_d1 t)).deriv, (hw_d1 t).deriv, (hbar_d1 t).deriv]
+        rw [heq]; exact ((hw_d2 x).fun_sub (hbar_d2 x)).differentiableAt
+      · have hbL : bar zL = m := by
+          dsimp [bar]; simp [sub_self, Real.sinh_zero]; field_simp [hshD.ne']
+        rw [hbL]; linarith [min_le_left (w zL) (w zR)]
+      · have hbR : bar zR = m := by
+          dsimp [bar]; simp [sub_self, Real.sinh_zero]; field_simp [hshD.ne']
+        rw [hbR]; linarith [min_le_right (w zL) (w zR)]
+      · intro x hx
+        have heq : deriv (fun t => w t - bar t) = fun t => deriv w t - deriv bar t :=
+          funext fun t => by rw [((hw_d1 t).fun_sub (hbar_d1 t)).deriv, (hw_d1 t).deriv, (hbar_d1 t).deriv]
+        rw [heq, ((hw_d2 x).fun_sub (hbar_d2 x)).deriv]
+        have hv_nn : 0 ≤ v x := by
+          by_cases hxz : x ≤ z'
+          · rw [← hzL_zero]; exact hv_smono_L.monotoneOn hzL_mem ⟨le_trans hzL_open.1.le hx.1.le, hxz⟩ hx.1.le
+          · push Not at hxz
+            rw [← hzR_zero]; exact hv_santi_R.antitoneOn ⟨hxz.le, le_trans hx.2.le hzR_open.2.le⟩ hzR_mem hx.2.le
+        linarith
+    intro x hx
+    have hbar_pos : 0 < bar x := by
+      dsimp [bar]
+      have h1 : 0 ≤ Real.sinh (αp * (x - zL)) := Real.sinh_nonneg_iff.mpr (mul_nonneg hαp.le (by linarith [hx.1]))
+      have h2 : 0 ≤ Real.sinh (αp * (zR - x)) := Real.sinh_nonneg_iff.mpr (mul_nonneg hαp.le (by linarith [hx.2]))
+      have hsum_pos : 0 < Real.sinh (αp * (x - zL)) + Real.sinh (αp * (zR - x)) := by
+        by_cases hxl : x = zL
+        · subst hxl; simp only [sub_self, mul_zero, Real.sinh_zero, zero_add]; exact hshD
+        · have hxgt : zL < x := lt_of_le_of_ne hx.1 (Ne.symm hxl)
+          have : 0 < Real.sinh (αp * (x - zL)) := Real.sinh_pos_iff.mpr (mul_pos hαp (sub_pos.mpr hxgt))
+          linarith
+      exact div_pos (mul_pos hm_pos hsum_pos) hshD
+    linarith [hdiff_nn x hx]
+  have hw_pos : 0 < w z := by
+    by_cases h1 : z ≤ zL
+    · exact hw_L z ⟨hz.1, h1⟩
+    · by_cases h2 : z ≤ zR
+      · exact hw_mid z ⟨le_of_not_ge h1, h2⟩
+      · exact hw_R z ⟨le_of_not_ge h2, hz.2⟩
+  exact ⟨hw0, hw1, hw'_0, hw'_1, hw_pos, hlt_FS⟩
+
 end LiquidMetalMHD

@@ -4,7 +4,7 @@ module
 public import Mathlib
 
 /-!
-# RegistryChallenge — Standalone Challenge Statements for the paper (Version 1)
+# RegistryChallenge — Standalone Challenge Statements for the paper (Version 1, v2 release)
 
 Canonical definitions for the Lean 4 (`v4.37.1`) formalization of version 1 of
 *Magnetic Fields Enforce a Drag Floor for Every Shape Moving Along Them Through Liquid Metal*.
@@ -160,6 +160,28 @@ def greenM00 (αp αm : ℝ) : ℝ :=
 /-- Boundary slope matrix entry `M₀₁ = (α₋ / sinh α₋ - α₊ / sinh α₊) / (α₊² - α₋²)` (Step 1.6). -/
 def greenM01 (αp αm : ℝ) : ℝ :=
   (αm / Real.sinh αm - αp / Real.sinh αp) / (αp ^ 2 - αm ^ 2)
+
+/-- Exact 1D Dirichlet Green's function of `-∂_z² + α²` on `[0, 1]`. -/
+def greenDirichlet (α z z' : ℝ) : ℝ :=
+  Real.sinh (α * min z z') * Real.sinh (α * (1 - max z z')) / (α * Real.sinh α)
+
+/-- Exact 1D stress-free Green's function `G_FS(z, z')` of `(∂_z² - α_+²)(∂_z² - α_-²)` on `[0, 1]`. -/
+def greenFS (αp αm z z' : ℝ) : ℝ :=
+  (greenDirichlet αm z z' - greenDirichlet αp z z') / (αp ^ 2 - αm ^ 2)
+
+/-- Boundary correction coefficient `A(z')` of `G_NS - G_FS` at `z = 1` (Step 1.6 item 2). -/
+def greenA (αp αm z' : ℝ) : ℝ :=
+  -(greenM00 αp αm * hB αp αm (1 - z') - greenM01 αp αm * hB αp αm z') /
+    (greenM00 αp αm ^ 2 - greenM01 αp αm ^ 2)
+
+/-- Boundary correction coefficient `B(z')` of `G_NS - G_FS` at `z = 0` (Step 1.6 item 2). -/
+def greenB (αp αm z' : ℝ) : ℝ :=
+  -(greenM00 αp αm * hB αp αm z' - greenM01 αp αm * hB αp αm (1 - z')) /
+    (greenM00 αp αm ^ 2 - greenM01 αp αm ^ 2)
+
+/-- Exact 1D clamped (no-slip) Green's function `G_NS(z, z')` of `(∂_z² - α_+²)(∂_z² - α_-²)` on `[0, 1]`. -/
+def greenNS (αp αm z z' : ℝ) : ℝ :=
+  greenFS αp αm z z' + greenA αp αm z' * hB αp αm (1 - z) + greenB αp αm z' * hB αp αm z
 
 /-- Explicit domain-dependent finite-Prandtl threshold constant
 `C_fin(Ω) = 2 C_3(Ω) C_S(Ω) |Ω|^{1/2} / (3^{1/4} √e)` (Theorem 1(c)). -/
@@ -549,6 +571,30 @@ namespace LiquidMetalMHD.Paper
 open MeasureTheory Filter Set Topology
 open scoped RealInnerProductSpace BigOperators
 
+/-! ## Analytic Foundations (`EXT-1` on `C¹`, `EXT-8` Bessel Zero) -/
+
+/-- **Sharp 1D Dirichlet Poincaré inequality (`EXT-1` on `C¹`):** for `a < b` and `C¹` complex
+`f : ℝ → ℂ` on `[a, b]` vanishing at `a` and `b`,
+`(π / (b - a))² ∫_a^b ‖f z‖² dz ≤ ∫_a^b ‖f' z‖² dz`. -/
+theorem poincare_1d_dirichlet {a b : ℝ} (hab : a < b) {f f' : ℝ → ℂ}
+    (hf : ∀ z ∈ Icc a b, HasDerivAt f (f' z) z)
+    (hf'_cont : ContinuousOn f' (Icc a b))
+    (hfa : f a = 0) (hfb : f b = 0) :
+    (Real.pi / (b - a)) ^ 2 * (∫ z in a..b, ‖f z‖ ^ 2) ≤ ∫ z in a..b, ‖f' z‖ ^ 2 := by sorry
+
+/-- **Tight certified first positive zero of `J₀` (`EXT-8`):** proves `0 < J₀(x)` on
+`[0, 2.40482555]`, `J₀(2.40482556) < 0`, existence of a zero in `(2.40482555, 2.40482556)`, and
+that every first positive zero `j01` of `besselJ0` lies in `(2.40482555, 2.40482556)` with
+`1.44579648 < j01² / 4 < 1.44579650` (2D disk Dirichlet eigenvalue identification remains external). -/
+theorem bessel_j0_first_zero :
+    ((∀ x ∈ Icc (0 : ℝ) 2.40482555, 0 < besselJ0 x) ∧ besselJ0 (2.40482556 : ℝ) < 0 ∧
+      ∃ j01 ∈ Ioo (2.40482555 : ℝ) 2.40482556,
+        besselJ0 j01 = 0 ∧ (1.44579648 : ℝ) < j01 ^ 2 / 4 ∧ j01 ^ 2 / 4 < 1.44579650) ∧
+    (∀ j01 : ℝ, 0 < j01 → besselJ0 j01 = 0 →
+      (∀ x ∈ Ioo (0 : ℝ) j01, besselJ0 x ≠ 0) →
+      j01 ∈ Ioo (2.40482555 : ℝ) 2.40482556 ∧
+      (1.44579648 : ℝ) < j01 ^ 2 / 4 ∧ j01 ^ 2 / 4 < 1.44579650) := by sorry
+
 /-! ## Lemma 2.1 (`lem:primal_dual`) -/
 
 /-- **Lemma 2.1:** Abstract coercive Hilbert-space Lax–Milgram, Thomson dual, Legendre wall
@@ -581,7 +627,8 @@ theorem lemma_2_1_convex {H L : Type*}
 /-! ## Theorem 1 (`thm:rbmc`) — Heat Transport in Magnetoconvection -/
 
 /-- **Theorem 1(a)(i):** Pointwise complex unimodular-gauge derivative identity and norm equality
-for differentiable `w_hat` at `cos θ ≠ 0` (integrated modal Joule floor not derived here). -/
+for differentiable `w_hat` at `cos θ ≠ 0` (see `theorem_1_a_i_integrated` for the integrated
+`π² cos² θ` modal Poincaré floor on `C¹` modes). -/
 theorem theorem_1_a_i {kx θ z : ℝ} {w_hat : ℝ → ℂ} {w' : ℂ}
     (hθ : Real.cos θ ≠ 0) (hw : HasDerivAt w_hat w' z) :
     let wtilde := unimodularGauge kx θ w_hat
@@ -592,6 +639,24 @@ theorem theorem_1_a_i {kx θ z : ℝ} {w_hat : ℝ → ℂ} {w' : ℂ}
       (Real.cos θ : ℂ) * Complex.exp (-(Complex.I * ((kx * Real.tan θ * z : ℝ) : ℂ))) * wtilde' ∧
     ‖(Real.cos θ : ℂ) * w' + Complex.I * ((kx * Real.sin θ : ℝ) : ℂ) * w_hat z‖ ^ 2 =
       Real.cos θ ^ 2 * ‖wtilde'‖ ^ 2 := by sorry
+
+/-- **Theorem 1(a)(i) (Integrated `C¹` modal Poincaré floor):** For `θ ∈ [0, π/2)` and any `C¹`
+complex mode `w_hat` on `[0, 1]` vanishing at `0, 1`, proves the integrated unimodular identity
+and sharp `π² cos² θ` lower bound (3D Fourier–Thomson Joule lower bound not formalized). -/
+theorem theorem_1_a_i_integrated {kx θ : ℝ} (hθ : θ ∈ Ico 0 (Real.pi / 2))
+    {w_hat w' : ℝ → ℂ}
+    (hw : ∀ z ∈ Icc (0 : ℝ) 1, HasDerivAt w_hat (w' z) z)
+    (hw'_cont : ContinuousOn w' (Icc (0 : ℝ) 1))
+    (hw0 : w_hat 0 = 0) (hw1 : w_hat 1 = 0) :
+    let wtilde' : ℝ → ℂ := fun z =>
+      Complex.exp (Complex.I * ((kx * Real.tan θ * z : ℝ) : ℂ)) *
+        (w' z + Complex.I * ((kx * Real.tan θ : ℝ) : ℂ) * w_hat z)
+    (∫ z in (0 : ℝ)..1,
+      ‖(Real.cos θ : ℂ) * w' z + Complex.I * ((kx * Real.sin θ : ℝ) : ℂ) * w_hat z‖ ^ 2) =
+      Real.cos θ ^ 2 * ∫ z in (0 : ℝ)..1, ‖wtilde' z‖ ^ 2 ∧
+    Real.pi ^ 2 * Real.cos θ ^ 2 * (∫ z in (0 : ℝ)..1, ‖w_hat z‖ ^ 2) ≤
+      ∫ z in (0 : ℝ)..1,
+        ‖(Real.cos θ : ℂ) * w' z + Complex.I * ((kx * Real.sin θ : ℝ) : ℂ) * w_hat z‖ ^ 2 := by sorry
 
 /-- **Theorem 1(a)(ii):** Pointwise 2D roll cancellation `j = 0` at `θ = π/2` and, for `L_x > 0`,
 `Q ≥ 0`, existence of `δ_x ∈ (0, L_x/2]` achieving `8/L_x² + (4/√3)(√Q/L_x)` (no `Ra_c` bound,
@@ -655,11 +720,34 @@ theorem theorem_1_b_i {Ra Q Nu : ℝ} (hRa : 0 < Ra) (hQ : 0 < Q) (hNu : 1 ≤ N
       Nu ≤ (2 / (15 : ℝ) ^ ((1 : ℝ) / 3)) * Ra ^ ((2 : ℝ) / 3) * Q ^ (-(1 : ℝ) / 2)) := by sorry
 
 /-- **Theorem 1(b)(i):** For `0 < αm < αp`, proves `0 < M₀₁ < M₀₀` and `0 ≤ M₀₀ h_B(z') - M₀₁ h_B(1-z')`
-on `[0, 1]` (Green kernels `G_NS, G_FS` and strict `0 < G_NS < G_FS` not defined in Lean). -/
+on `[0, 1]` (see `theorem_1_b_i_strict_green_comparison` for the full `0 < G_NS < G_FS` proof). -/
 theorem theorem_1_b_i_green_comparison {αp αm : ℝ} (hαm : 0 < αm) (hlt : αm < αp) :
     0 < greenM01 αp αm ∧ greenM01 αp αm < greenM00 αp αm ∧
     ∀ z' ∈ Icc (0 : ℝ) 1,
       0 ≤ greenM00 αp αm * hB αp αm z' - greenM01 αp αm * hB αp αm (1 - z') := by sorry
+
+/-- **Theorem 1(b)(i) (Strict pointwise comparison `0 < G_NS < G_FS` for closed formulas):**
+For `0 < αm < αp` and `(z, z') ∈ (0, 1)²`, proves exact clamped BCs `G_NS = ∂_z G_NS = 0` at
+`z = 0, 1` and strict pointwise comparison `0 < G_NS(z, z') < G_FS(z, z')` for the closed
+formulas (that they invert the fourth-order operator as Green's functions and PDE poloidal
+inversion to `hBL` are not proved in Lean). -/
+theorem theorem_1_b_i_strict_green_comparison {αp αm : ℝ} (hαm : 0 < αm) (hlt : αm < αp)
+    {z z' : ℝ} (hz : z ∈ Ioo (0 : ℝ) 1) (hz' : z' ∈ Ioo (0 : ℝ) 1) :
+    greenNS αp αm 0 z' = 0 ∧ greenNS αp αm 1 z' = 0 ∧
+    HasDerivAt (fun x => greenNS αp αm x z') 0 0 ∧
+    HasDerivAt (fun x => greenNS αp αm x z') 0 1 ∧
+    0 < greenNS αp αm z z' ∧ greenNS αp αm z z' < greenFS αp αm z z' := by sorry
+
+/-- **Remark 1.1 (`rem:two_ceilings`):** Exact crossover between the `Pr = ∞` vertical ceiling
+`(2 / 15^{1/3}) Ra^{2/3} Q^{-1/2}` and oblique ceiling `1 + (√2 / π^{5/2}) Ra Q^{-3/4}`:
+the oblique ceiling is strictly smaller for `1.66 ≤ Ra Q^{-3/4} ≤ 971`, and the vertical
+ceiling is strictly smaller for `972 ≤ Ra Q^{-3/4}`. -/
+theorem remark_1_1_crossover {Ra Q : ℝ} (hRa : 0 < Ra) (hQ : 0 < Q) :
+    let x := Ra * Q ^ (-(3 : ℝ) / 4)
+    let C_vert := (2 / (15 : ℝ) ^ ((1 : ℝ) / 3)) * Ra ^ ((2 : ℝ) / 3) * Q ^ (-(1 : ℝ) / 2)
+    let C_obliq := 1 + (Real.sqrt 2 / Real.pi ^ ((5 : ℝ) / 2)) * Ra * Q ^ (-(3 : ℝ) / 4)
+    ((1.66 : ℝ) ≤ x → x ≤ 971 → C_obliq < C_vert) ∧
+    ((972 : ℝ) ≤ x → C_vert < C_obliq) := by sorry
 
 /-- **Theorem 1(b)(ii) (conditional):** Given `hBg`, chooses `δ` to prove the oblique-tilt ceiling. -/
 theorem theorem_1_b_ii {Ra Q θ Nu : ℝ}
@@ -705,7 +793,8 @@ theorem theorem_2_a {X : Type*} [Nonempty X]
       D_fun x_star / Q_vol ^ 2 = R_Stokes) := by sorry
 
 /-- **Theorem 2(b):** Abstract infimum order preservation, concavity, and endpoint bracket for
-pointwise ordered/affine `D_wall` on one common `X` (perfect-wall trace space not modeled). -/
+pointwise ordered/affine `D_wall` on one common `X` (see `theorem_2_b_primal_dual` for the
+direct Lemma 2.1 `PrimalDualSystem` derivation without assuming `D_tot` is affine). -/
 theorem theorem_2_b {X C : Type*} [Nonempty X]
     {Q_vol : ℝ} (hQ : 0 < Q_vol)
     (D_wall : X → C → ℝ) (hD_nn : ∀ x c, 0 ≤ D_wall x c) :
@@ -719,9 +808,30 @@ theorem theorem_2_b {X C : Type*} [Nonempty X]
       (∀ x, D_wall x c ≤ D_wall x c_perf) →
       R c_ins ≤ R c ∧ R c ≤ R c_perf) := by sorry
 
+/-- **Theorem 2(b) (Direct Lemma 2.1 `PrimalDualSystem` derivation):** Derives conductance
+monotonicity, concavity, and insulating/perfect endpoint bracket of
+`R(c) = Q_vol⁻² inf_u (D_visc u + (S c).J_tot (E_star u))` directly from `W_wall` without
+assuming `D_tot` is affine in `c` (PDE perfect-wall trace space not modeled). -/
+theorem theorem_2_b_primal_dual {H L X C : Type*}
+    [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+    [NormedAddCommGroup L] [InnerProductSpace ℝ L] [CompleteSpace L]
+    [Nonempty X] {Q_vol : ℝ} (hQ : 0 < Q_vol)
+    (G : H →L[ℝ] L) (S : C → PrimalDualSystem H L) (hG : ∀ c, (S c).G = G)
+    (D_visc : X → ℝ) (hDv : ∀ u, 0 ≤ D_visc u) (E_star : X → L) :
+    let R := fun c => sInf (Set.range fun u : X => D_visc u + (S c).J_tot (E_star u)) / Q_vol ^ 2
+    (∀ c₁ c₂ : C, (∀ η : H, (S c₁).W_wall η ≤ (S c₂).W_wall η) → R c₁ ≤ R c₂) ∧
+    (∀ (c₁ c₂ c_mix : C) (lam : ℝ), lam ∈ Icc (0 : ℝ) 1 →
+      (∀ η : H, (1 - lam) * (S c₁).W_wall η + lam * (S c₂).W_wall η ≤ (S c_mix).W_wall η) →
+      (1 - lam) * R c₁ + lam * R c₂ ≤ R c_mix) ∧
+    (∀ c_ins c c_perf : C,
+      (∀ η : H, (S c_ins).W_wall η ≤ (S c).W_wall η) →
+      (∀ η : H, (S c).W_wall η ≤ (S c_perf).W_wall η) →
+      R c_ins ≤ R c ∧ R c ≤ R c_perf) := by sorry
+
 /-- **Theorem 2(c)(i) (Conditional insulating-wall fringing-field lower bound):** For positive
 parameters/lengths, `δ ∈ (0, a]`, and nonnegative `D_visc, J_diss`, proves `eq:t2_fringe_ins`
-given `hEnergy` and Step 2.3 dual split `hDualSplit` (asymptotic `Ω(Ha^{3/2})` not stated separately). -/
+given `hEnergy` and Step 2.3 dual split `hDualSplit` (see `theorem_2_c_i_high_Ha` for the
+explicit `Ω(Ha^{3/2})` / `k_3D = Ω(Ha^{-1/2})` specialization). -/
 theorem theorem_2_c_i
     {μ σ B0 U a b L_f L_0 L_eff δ ΔP_eff D_visc J_diss : ℝ}
     (hμ : 0 < μ) (hσ : 0 < σ) (hB0 : 0 < B0) (hU : 0 < U)
@@ -735,6 +845,27 @@ theorem theorem_2_c_i
           B0 * Real.sqrt (b * δ ^ 3 / (5 * μ * L_eff)) * Real.sqrt D_visc) :
     let Ha := B0 * b * Real.sqrt (σ / μ)
     fringeInsulatingFloor σ B0 U a b Ha L_f L_0 L_eff δ ≤ ΔP_eff := by sorry
+
+/-- **Theorem 2(c)(i) (Explicit `Ω(Ha^{3/2})` high-`Ha` specialization):** For
+`Ha ≥ ((20/3) b² L_f L_eff)^{1/2} / a²`, choosing `δ = ((20/3) b² L_f L_eff)^{1/4} Ha^{-1/2} ∈ (0, a]`
+proves `C_geom (μ U a / b²) Ha^{3/2} = C_geom (σ B₀² U a) Ha^{-1/2} ≤ fringeInsulatingFloor ...`
+with explicit positive `C_geom`. -/
+theorem theorem_2_c_i_high_Ha
+    {μ σ B0 U a b L_f L_0 L_eff : ℝ}
+    (hμ : 0 < μ) (hσ : 0 < σ) (hB0 : 0 < B0) (hU : 0 < U)
+    (ha : 0 < a) (hb : 0 < b) (hLf : 0 < L_f) (hL0 : 0 < L_0) (hLeff : 0 < L_eff)
+    (hHa_thr : ((20 / 3 : ℝ) * b ^ 2 * L_f * L_eff) ^ ((1 : ℝ) / 2) / a ^ 2 ≤
+      B0 * b * Real.sqrt (σ / μ)) :
+    let Ha := B0 * b * Real.sqrt (σ / μ)
+    let δ := ((20 / 3 : ℝ) * b ^ 2 * L_f * L_eff) ^ ((1 : ℝ) / 4) * Ha ^ (-(1 : ℝ) / 2)
+    let C_geom := ((20 / 3 : ℝ) * b ^ 2 * L_f * L_eff) ^ ((1 : ℝ) / 4) /
+      ((4 / 3 : ℝ) * L_f + 2 * a * Real.coth (L_0 / a))
+    δ ∈ Ioc (0 : ℝ) a ∧
+    0 < C_geom ∧
+    C_geom * (μ * U * a / b ^ 2) * Ha ^ ((3 : ℝ) / 2) =
+      C_geom * (σ * B0 ^ 2 * U * a) * Ha ^ (-(1 : ℝ) / 2) ∧
+    C_geom * (μ * U * a / b ^ 2) * Ha ^ ((3 : ℝ) / 2) ≤
+      fringeInsulatingFloor σ B0 U a b Ha L_f L_0 L_eff δ := by sorry
 
 /-- **Theorem 2(c)(ii) (Conditional thin conducting-sidewall fringing-field lower bound):**
 For positive parameters/lengths and `c_S > 0`, proves `eq:t2_fringe_cond` given `hEnergy` and
@@ -801,7 +932,9 @@ theorem theorem_2_d_iii {σ B0 Q_vol a b c_S D_cond : ℝ}
 
 /-- **Theorem 3 (conditional):** Two-sided friction enclosure, item (i), global quadratic part
 of item (ii) (`14.73(1-ϱ)_+²`), and pointwise `K > 0.89105` given `HartmannChannelFlow V`
-(Bessel bracket is separate; item (iii), `3.87`, and crossing `Ha_*/K_min` not formalized). -/
+(see `theorem_3_crossing_and_Kmin`, `theorem_3_item_ii_large_Ha`, `theorem_3_item_iii_high_Re_plateau`,
+and `bessel_j0_first_zero` for the crossing `Ha_*`, `K_min`, large-`Ha` `3.87`, high-`Re`
+plateau, and tight Bessel zero certifications). -/
 theorem theorem_3 {V : Type*} [AddCommGroup V] [Module ℝ V] (F : HartmannChannelFlow V) :
     let ϱ := Re_E F.Λ₁ F.Ha / F.Re
     let K := hartmannK F.Λ₁ F.Re F.Ha
@@ -811,15 +944,100 @@ theorem theorem_3 {V : Type*} [AddCommGroup V] [Module ℝ V] (F : HartmannChann
     F.f_turb - f_lam F.Re F.Ha ≤ (14.73 : ℝ) * (max 0 (1 - ϱ)) ^ 2 ∧
     (0.89105 : ℝ) < K := by sorry
 
+/-- **Theorem 3 (Unique crossing `Ha_*` and global minimum `K_min`):** For any
+`Λ₁ ∈ (1.44579648, 1.44579650)` (certified for `j01²/4` by `bessel_j0_first_zero`, separate
+from the wider `HartmannChannelFlow` field), proves a unique crossing `Ha_* ≥ 0` over all
+`Ha' ≥ 0` lying in `(1.3900794, 1.3900795)`, strict global minimization of `Re_E` at `Ha_*`,
+`0.8910524 ≤ (6 √2 / π²) Re_E Λ₁ Ha_*`, and global lower bound on `hartmannK Λ₁ Re Ha`. -/
+theorem theorem_3_crossing_and_Kmin {Λ₁ : ℝ}
+    (hΛ₁_lo : (1.44579648 : ℝ) < Λ₁) (hΛ₁_hi : Λ₁ < 1.44579650) :
+    ∃ Ha_star : ℝ, 0 ≤ Ha_star ∧
+      Real.pi ^ 2 / (2 * Real.sqrt 2 * hartmannM Ha_star) =
+        Real.sqrt 2 * Λ₁ * (Ha_star - Real.tanh Ha_star) ∧
+      (∀ Ha' ≥ 0,
+        Real.pi ^ 2 / (2 * Real.sqrt 2 * hartmannM Ha') =
+          Real.sqrt 2 * Λ₁ * (Ha' - Real.tanh Ha') → Ha' = Ha_star) ∧
+      Ha_star ∈ Ioo (1.3900794 : ℝ) 1.3900795 ∧
+      (∀ Ha ≥ 0, Re_E Λ₁ Ha_star ≤ Re_E Λ₁ Ha) ∧
+      (∀ Ha ≥ 0, Ha ≠ Ha_star → Re_E Λ₁ Ha_star < Re_E Λ₁ Ha) ∧
+      (0.8910524 : ℝ) ≤ (6 * Real.sqrt 2 / Real.pi ^ 2) * Re_E Λ₁ Ha_star ∧
+      (∀ Re Ha : ℝ, 0 ≤ Ha →
+        (6 * Real.sqrt 2 / Real.pi ^ 2) * Re_E Λ₁ Ha_star ≤ hartmannK Λ₁ Re Ha) := by sorry
+
+/-- **Theorem 3 Item (ii) (Conditional large-`Ha` bound `3.87 (1-ϱ)_+²` and `27 √2 / π²` upper bound):**
+Proves `27 √2 / π² < 3.87` unconditionally, the explicit bound `f_turb - f_lam ≤ 3.87 (1 - ϱ)_+²`
+for `Ha ≥ 3000`, and the `Ha → ∞` asymptotic upper bound with constant `27 √2 / π²` on
+`HartmannChannelFlow V`. -/
+theorem theorem_3_item_ii_large_Ha {V : Type*} [AddCommGroup V] [Module ℝ V] :
+    (27 * Real.sqrt 2 / Real.pi ^ 2 < (3.87 : ℝ)) ∧
+    (∀ (F : HartmannChannelFlow V),
+      (3000 : ℝ) ≤ F.Ha →
+      F.f_turb - f_lam F.Re F.Ha ≤ (3.87 : ℝ) * (max 0 (1 - Re_E F.Λ₁ F.Ha / F.Re)) ^ 2) ∧
+    (∀ ε > 0, ∃ Ha₀ : ℝ, 0 ≤ Ha₀ ∧
+      ∀ (F : HartmannChannelFlow V),
+        Ha₀ ≤ F.Ha →
+        F.f_turb - f_lam F.Re F.Ha ≤
+          (27 * Real.sqrt 2 / Real.pi ^ 2 + ε) * (max 0 (1 - Re_E F.Λ₁ F.Ha / F.Re)) ^ 2) := by sorry
+
+/-- **Theorem 3 Item (iii) (Conditional high-`Re` plateau `0.5732` and `4 √2 / π²` upper bound):**
+Proves `0.5731 < 4 √2 / π² < 0.5732` unconditionally, uniform finite-`Re` bound, explicit `0.5732`
+plateau for `Re ≥ 75000`, and `Re / Re_E → ∞` asymptotic upper bound with constant `4 √2 / π²`
+on `HartmannChannelFlow V`. -/
+theorem theorem_3_item_iii_high_Re_plateau {V : Type*} [AddCommGroup V] [Module ℝ V] :
+    ((0.5731 : ℝ) < 4 * Real.sqrt 2 / Real.pi ^ 2 ∧ 4 * Real.sqrt 2 / Real.pi ^ 2 < 0.5732) ∧
+    (∀ (F : HartmannChannelFlow V),
+      F.f_turb ≤ f_lam F.Re F.Ha +
+        (4 * Real.sqrt 2 / Real.pi ^ 2) * (1 + Real.pi ^ 2 / (4 * Real.sqrt 2 * F.Re)) ^ 3) ∧
+    (∀ (F : HartmannChannelFlow V),
+      (75000 : ℝ) ≤ F.Re → F.f_turb ≤ f_lam F.Re F.Ha + 0.5732) ∧
+    (∀ ε > 0, ∃ R₀ : ℝ, 0 < R₀ ∧
+      ∀ (F : HartmannChannelFlow V),
+        R₀ ≤ F.Re / Re_E F.Λ₁ F.Ha →
+        F.f_turb ≤ f_lam F.Re F.Ha + 4 * Real.sqrt 2 / Real.pi ^ 2 + ε) := by sorry
+
 /-! ## Theorem 4 (`thm:twod`) — Vertical Velocity and Departure from Two-Dimensional Flow -/
 
 /-- **Theorem 4(a) (Conditional instantaneous modal vertical-velocity crushing bounds):**
 Given `CrushingModalSnapshot ι`, proves the instantaneous modal slicewise (`1/2`) and
-volume-averaged (`1/π`) crushing bounds (without space-time velocity fields). -/
+volume-averaged (`1/π`) crushing bounds (see `theorem_4_a_C1` for `C¹` modes discharging
+`hVolLeSup`, `hFTC`, and `hPoincare` without those snapshot hypotheses). -/
 theorem theorem_4_a {ι : Type*} (S : CrushingModalSnapshot ι) :
     let Ha := S.B0 * S.H * Real.sqrt (S.σ / S.μ)
     (∑' i, S.wSupSq i) ≤ (S.H ^ 2 / (S.μ * Ha * Real.cos S.θ)) * S.ε_inst ∧
     (∑' i, S.wVolSq i) ≤ (S.H ^ 2 / (Real.pi * S.μ * Ha * Real.cos S.θ)) * S.ε_inst := by sorry
+
+/-- **Theorem 4(a) (Conditional `C¹` complex modal profiles):** Given `C¹` complex vertical
+modes `w_hat : ι → ℝ → ℂ` vanishing at `±H` plus summability and `hDissFloor`, discharges
+`hVolLeSup`, `hFTC`, and `hPoincare` completely via `ftc_trace_sup_sq_le_complex` and
+`poincare_1d_dirichlet_complex` (3D Fourier–Thomson dissipation floor `hDissFloor` remains assumed). -/
+theorem theorem_4_a_C1 {ι : Type*}
+    {H μ σ B0 θ : ℝ} (hH : 0 < H) (hμ : 0 < μ) (hσ : 0 < σ) (hB0 : 0 < B0)
+    (hθ : θ ∈ Ico 0 (Real.pi / 2))
+    (kx k : ι → ℝ) (hk : ∀ i, 0 < k i)
+    (w_hat dw_hat : ι → ℝ → ℂ)
+    (hw_deriv : ∀ i, ∀ z ∈ Icc (-H) H, HasDerivAt (w_hat i) (dw_hat i z) z)
+    (hdw_cont : ∀ i, ContinuousOn (dw_hat i) (Icc (-H) H))
+    (hw_negH : ∀ i, w_hat i (-H) = 0) (hw_posH : ∀ i, w_hat i H = 0)
+    (ε_inst : ℝ) (hε : 0 ≤ ε_inst)
+    (hSumSup : Summable fun i => sSup ((fun z => ‖w_hat i z‖ ^ 2) '' Icc (-H) H))
+    (hSumVol : Summable fun i => (1 / (2 * H)) * ∫ z in (-H)..H, ‖w_hat i z‖ ^ 2)
+    (hSumDiss : Summable fun i =>
+      μ * k i ^ 2 * ((1 / (2 * H)) * ∫ z in (-H)..H, ‖w_hat i z‖ ^ 2) +
+        (σ * B0 ^ 2 * (Real.cos θ) ^ 2 / k i ^ 2) *
+          ((1 / (2 * H)) * ∫ z in (-H)..H,
+            ‖Complex.exp (Complex.I * ((kx i * Real.tan θ * z : ℝ) : ℂ)) *
+              (dw_hat i z + Complex.I * ((kx i * Real.tan θ : ℝ) : ℂ) * w_hat i z)‖ ^ 2))
+    (hDissFloor :
+      (∑' i, (μ * k i ^ 2 * ((1 / (2 * H)) * ∫ z in (-H)..H, ‖w_hat i z‖ ^ 2) +
+        (σ * B0 ^ 2 * (Real.cos θ) ^ 2 / k i ^ 2) *
+          ((1 / (2 * H)) * ∫ z in (-H)..H,
+            ‖Complex.exp (Complex.I * ((kx i * Real.tan θ * z : ℝ) : ℂ)) *
+              (dw_hat i z + Complex.I * ((kx i * Real.tan θ : ℝ) : ℂ) * w_hat i z)‖ ^ 2))) ≤ ε_inst) :
+    let Ha := B0 * H * Real.sqrt (σ / μ)
+    (∑' i, sSup ((fun z => ‖w_hat i z‖ ^ 2) '' Icc (-H) H)) ≤
+      (H ^ 2 / (μ * Ha * Real.cos θ)) * ε_inst ∧
+    (∑' i, (1 / (2 * H)) * ∫ z in (-H)..H, ‖w_hat i z‖ ^ 2) ≤
+      (H ^ 2 / (Real.pi * μ * Ha * Real.cos θ)) * ε_inst := by sorry
 
 /-- **Theorem 4(a) Sharpness (1D vertical profiles):** Asymptotic `1/2` slicewise sharpness
 realized by the explicit real profiles `g_α(u) = sinh(α u) / sinh(α H)` (`u = H - |z|`, for
@@ -866,7 +1084,8 @@ theorem theorem_4_b {ιw ιt : Type*} (S : NoSlip2DizationSnapshot ιw ιt) :
 
 /-- **Theorem 5(a) (Pure translation):** Finite-`Re` drag floor proved from an admissible
 trajectory `v : ℝ → X` via instantaneous minimization and linear time averaging along `T_k > 0`,
-plus conductivity monotonicity and concavity when `D_tot` is pointwise ordered and affine. -/
+plus conductivity monotonicity and concavity when `D_tot` is pointwise ordered and affine
+(see `theorem_5_a_translation_primal_dual` for the direct Lemma 2.1 derivation without affineness). -/
 theorem theorem_5_a_translation {X C : Type*} [Nonempty X]
     {U F_D D_avg : ℝ} (hU : 0 < U)
     (D_tot : X → C → ℝ) (hD_nonneg : ∀ x c, 0 ≤ D_tot x c)
@@ -881,8 +1100,25 @@ theorem theorem_5_a_translation {X C : Type*} [Nonempty X]
       (∀ x, D_tot x c_mix = (1 - lam) * D_tot x c₁ + lam * D_tot x c₂) →
       (1 - lam) * F_Stokes c₁ + lam * F_Stokes c₂ ≤ F_Stokes c_mix) := by sorry
 
+/-- **Theorem 5(a) (Direct Lemma 2.1 passive-form monotonicity and concavity at fixed `G`):**
+Derives monotonicity and concavity of `F_Stokes(c) = U⁻¹ inf_u (D_visc u + (S c).J_tot (E_star u))`
+in an abstract passive form `W_wall` at fixed `G` (without assuming `D_tot` is affine; that the
+body conductivity `Σ_K` enters only through such a form is not formalized). -/
+theorem theorem_5_a_translation_primal_dual {H L X C : Type*}
+    [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+    [NormedAddCommGroup L] [InnerProductSpace ℝ L] [CompleteSpace L]
+    [Nonempty X] {U : ℝ} (hU : 0 < U)
+    (G : H →L[ℝ] L) (S : C → PrimalDualSystem H L) (hG : ∀ c, (S c).G = G)
+    (D_visc : X → ℝ) (hDv : ∀ u, 0 ≤ D_visc u) (E_star : X → L) :
+    let F_Stokes := fun c => sInf (Set.range fun u : X => D_visc u + (S c).J_tot (E_star u)) / U
+    (∀ c₁ c₂ : C, (∀ η : H, (S c₁).W_wall η ≤ (S c₂).W_wall η) → F_Stokes c₁ ≤ F_Stokes c₂) ∧
+    (∀ (c₁ c₂ c_mix : C) (lam : ℝ), lam ∈ Icc (0 : ℝ) 1 →
+      (∀ η : H, (1 - lam) * (S c₁).W_wall η + lam * (S c₂).W_wall η ≤ (S c_mix).W_wall η) →
+      (1 - lam) * F_Stokes c₁ + lam * F_Stokes c₂ ≤ F_Stokes c_mix) := by sorry
+
 /-- **Theorem 5(a) (conditional rotation):** Orbit-averaged torque floor for `ω > 0` along any
-`T_k > 0` with convergent integrable averages (`T_k → ∞` not required), given `hEnergy`, `hInst`. -/
+`T_k > 0` with convergent integrable averages (`T_k → ∞` not required), given `hEnergy`, `hInst`
+(see `theorem_5_a_rotation_conductivity` for orbit-averaged conductivity monotonicity/concavity). -/
 theorem theorem_5_a_rotation {ω τ_D D_avg τ_orbit : ℝ} (hω : 0 < ω)
     (T : ℕ → ℝ) (hT : ∀ k, 0 < T k)
     (D_inst τ_Stokes_t : ℝ → ℝ)
@@ -894,6 +1130,20 @@ theorem theorem_5_a_rotation {ω τ_D D_avg τ_orbit : ℝ} (hω : 0 < ω)
     (hInst : ∀ t > 0, τ_Stokes_t t * ω ≤ D_inst t) :
     τ_orbit ≤ τ_D ∧
     (∀ τ₀ : ℝ, (∀ t > 0, τ_Stokes_t t = τ₀) → τ₀ ≤ τ_D) := by sorry
+
+/-- **Theorem 5(a) (Rotational orbit-average conductivity monotonicity and concavity):**
+If the fixed-orientation Stokes torque `τ_Stokes_t t c` is monotone nondecreasing and concave
+in conductivity data `c` for every `t > 0`, its orbit average `τ_orbit c` along any `T_k > 0`
+inherits monotonicity and concavity in `c`. -/
+theorem theorem_5_a_rotation_conductivity {C : Type*}
+    (T : ℕ → ℝ) (hT : ∀ k, 0 < T k)
+    (τ_Stokes_t : ℝ → C → ℝ) (τ_orbit : C → ℝ)
+    (hτ_int : ∀ c k, IntegrableOn (fun t => τ_Stokes_t t c) (Ioc 0 (T k)) volume)
+    (hτ_avg : ∀ c, Tendsto (fun k => (∫ t in Ioc 0 (T k), τ_Stokes_t t c) / T k) atTop (nhds (τ_orbit c))) :
+    (∀ c₁ c₂ : C, (∀ t > 0, τ_Stokes_t t c₁ ≤ τ_Stokes_t t c₂) → τ_orbit c₁ ≤ τ_orbit c₂) ∧
+    (∀ (c₁ c₂ c_mix : C) (lam : ℝ), lam ∈ Icc (0 : ℝ) 1 →
+      (∀ t > 0, (1 - lam) * τ_Stokes_t t c₁ + lam * τ_Stokes_t t c₂ ≤ τ_Stokes_t t c_mix) →
+      (1 - lam) * τ_orbit c₁ + lam * τ_orbit c₂ ≤ τ_orbit c_mix) := by sorry
 
 /-- **Theorem 5(b)(i) (conditional):** Scalar AM–GM and `ε ↓ 0` Ludford drag reduction given
 `hEnergy` and averaged maximal-area `hStampacchia` (3D obstacles/slices not defined in Lean). -/
@@ -956,11 +1206,25 @@ theorem theorem_5_d_ii {σ_K R ω B0 α τ_D : ℝ} (Ω B0_vec : Vec3)
 
 /-- **Theorem 5(d)(ii) (Conditional `σ_K → ∞` linear torque lower bound and divergence):**
 Given the uniform linear power floor `hFloor` for all `σ_K > 0` at fixed `R, ω > 0` and
-`Ω × B₀ ≠ 0`, proves linear lower growth of `τ_D` and divergence of `τ_D ω` and `τ_D` to `+∞`. -/
+`Ω × B₀ ≠ 0`, proves linear lower growth of `τ_D` and divergence of `τ_D ω` and `τ_D` to `+∞`
+(see `theorem_5_d_ii_divergence_thomson` for the direct 3D-ball Thomson-integral version). -/
 theorem theorem_5_d_ii_divergence {R ω : ℝ} {Ω B0_vec : Vec3}
     (hR : 0 < R) (hω : 0 < ω) (hCross : cross3 Ω B0_vec ≠ 0)
     (τ_D : ℝ → ℝ)
     (hFloor : ∀ σ_K > 0, (2 * Real.pi / 15) * σ_K * R ^ 5 * ‖cross3 Ω B0_vec‖ ^ 2 ≤ τ_D σ_K * ω) :
+    (∀ σ_K > 0, ((2 * Real.pi / 15) * R ^ 5 * ‖cross3 Ω B0_vec‖ ^ 2 / ω) * σ_K ≤ τ_D σ_K) ∧
+    Tendsto (fun σ_K => τ_D σ_K * ω) atTop atTop ∧ Tendsto τ_D atTop atTop := by sorry
+
+/-- **Theorem 5(d)(ii) (Conditional `σ_K → ∞` divergence directly from 3D ball Thomson integral):**
+Eliminates `hFloor` by computing the exact 3D Lebesgue integral over `Metric.ball (0 : Vec3) R`
+directly from `hThomson` for all `σ_K > 0` (PDE Thomson dual inequality `hThomson` remains assumed). -/
+theorem theorem_5_d_ii_divergence_thomson {R ω : ℝ} {Ω B0_vec : Vec3}
+    (hR : 0 < R) (hω : 0 < ω) (hCross : cross3 Ω B0_vec ≠ 0)
+    (τ_D : ℝ → ℝ)
+    (hThomson : ∀ σ_K > 0,
+      2 * (∫ r in Metric.ball (0 : Vec3) R, ⟪sphereEddyCurrent σ_K Ω B0_vec r, sphereRotEMF Ω B0_vec r⟫) -
+        (1 / σ_K) * (∫ r in Metric.ball (0 : Vec3) R, ‖sphereEddyCurrent σ_K Ω B0_vec r‖ ^ 2) ≤
+        τ_D σ_K * ω) :
     (∀ σ_K > 0, ((2 * Real.pi / 15) * R ^ 5 * ‖cross3 Ω B0_vec‖ ^ 2 / ω) * σ_K ≤ τ_D σ_K) ∧
     Tendsto (fun σ_K => τ_D σ_K * ω) atTop atTop ∧ Tendsto τ_D atTop atTop := by sorry
 

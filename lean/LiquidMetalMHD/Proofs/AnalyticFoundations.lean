@@ -805,4 +805,535 @@ theorem besselJ0_first_zero_bracket :
   · nlinarith [hj_open.1, hj_open.2]
   · nlinarith [hj_open.1, hj_open.2]
 
+/-- Tighter positivity of `J₀` on `[0, 2.40482555]`, tightening the bracket on `j₀₁` to
+`(2.40482555, 2.40482556)` and `Λ₁ = j₀₁² / 4 ∈ (1.44579648, 1.44579650)`. -/
+theorem besselJ0_pos_on_Icc_tight : ∀ x ∈ Icc (0 : ℝ) 2.40482555, 0 < besselJ0 x := by
+  let P : ℝ → ℝ := fun u =>
+    ∑ k ∈ Finset.range 12, (-1 : ℝ) ^ k * u ^ k / ((4 : ℝ) ^ k * (Nat.factorial k : ℝ) ^ 2)
+  have hP_eq : ∀ x : ℝ, P (x ^ 2) = ∑ k ∈ Finset.range 12, (-1 : ℝ) ^ k * besselTerm x k := by
+    intro x
+    apply Finset.sum_congr rfl
+    intro k _
+    simp only [besselTerm]
+    rw [div_pow, pow_mul, pow_mul, show (2 : ℝ) ^ 2 = 4 by norm_num]
+    ring
+  have hP_deriv : ∀ u : ℝ, HasDerivAt P
+      (∑ k ∈ Finset.range 12,
+        (-1 : ℝ) ^ k * ((k : ℝ) * u ^ (k - 1)) / ((4 : ℝ) ^ k * (Nat.factorial k : ℝ) ^ 2)) u := by
+    intro u
+    have hterm : ∀ k ∈ Finset.range 12, HasDerivAt
+        (fun t : ℝ => (-1 : ℝ) ^ k * t ^ k / ((4 : ℝ) ^ k * (Nat.factorial k : ℝ) ^ 2))
+        ((-1 : ℝ) ^ k * ((k : ℝ) * u ^ (k - 1)) / ((4 : ℝ) ^ k * (Nat.factorial k : ℝ) ^ 2)) u := by
+      intro k _
+      simpa [mul_div_assoc] using
+        ((hasDerivAt_pow k u).const_mul ((-1 : ℝ) ^ k)).div_const
+          ((4 : ℝ) ^ k * (Nat.factorial k : ℝ) ^ 2)
+    simpa [P] using HasDerivAt.fun_sum hterm
+  have hP_deriv_nonpos : ∀ u ∈ Icc (0 : ℝ) 6,
+      (∑ k ∈ Finset.range 12,
+        (-1 : ℝ) ^ k * ((k : ℝ) * u ^ (k - 1)) / ((4 : ℝ) ^ k * (Nat.factorial k : ℝ) ^ 2)) ≤ 0 := by
+    intro u hu
+    have hu0 : 0 ≤ u := hu.1
+    have hu6 : u ≤ 6 := hu.2
+    have hsplit : (∑ k ∈ Finset.range 12,
+        (-1 : ℝ) ^ k * ((k : ℝ) * u ^ (k - 1)) / ((4 : ℝ) ^ k * (Nat.factorial k : ℝ) ^ 2)) =
+        ((-1 / 4) * (1 - u / 8)) +
+        ((-3 * u ^ 2 / 2304) * (1 - u / 48)) +
+        ((-5 * u ^ 4 / (4 ^ 5 * (Nat.factorial 5 : ℝ) ^ 2)) * (1 - u / 120)) +
+        ((-7 * u ^ 6 / (4 ^ 7 * (Nat.factorial 7 : ℝ) ^ 2)) * (1 - u / 224)) +
+        ((-9 * u ^ 8 / (4 ^ 9 * (Nat.factorial 9 : ℝ) ^ 2)) * (1 - u / 360)) +
+        (-11 * u ^ 10 / (4 ^ 11 * (Nat.factorial 11 : ℝ) ^ 2)) := by
+      simp [Finset.sum_range_succ, Nat.factorial]
+      ring
+    rw [hsplit]
+    have h1 : (-1 / 4 : ℝ) * (1 - u / 8) ≤ 0 := by nlinarith
+    have h2 : (-3 * u ^ 2 / 2304 : ℝ) * (1 - u / 48) ≤ 0 := by
+      have : 0 ≤ u ^ 2 := sq_nonneg u
+      have : 0 ≤ 1 - u / 48 := by linarith
+      nlinarith
+    have h3 : (-5 * u ^ 4 / (4 ^ 5 * (Nat.factorial 5 : ℝ) ^ 2)) * (1 - u / 120) ≤ 0 := by
+      have : 0 ≤ 5 * u ^ 4 / (4 ^ 5 * (Nat.factorial 5 : ℝ) ^ 2) := by positivity
+      have : 0 ≤ 1 - u / 120 := by linarith
+      nlinarith
+    have h4 : (-7 * u ^ 6 / (4 ^ 7 * (Nat.factorial 7 : ℝ) ^ 2)) * (1 - u / 224) ≤ 0 := by
+      have : 0 ≤ 7 * u ^ 6 / (4 ^ 7 * (Nat.factorial 7 : ℝ) ^ 2) := by positivity
+      have : 0 ≤ 1 - u / 224 := by linarith
+      nlinarith
+    have h5 : (-9 * u ^ 8 / (4 ^ 9 * (Nat.factorial 9 : ℝ) ^ 2)) * (1 - u / 360) ≤ 0 := by
+      have : 0 ≤ 9 * u ^ 8 / (4 ^ 9 * (Nat.factorial 9 : ℝ) ^ 2) := by positivity
+      have : 0 ≤ 1 - u / 360 := by linarith
+      nlinarith
+    have h6 : (-11 * u ^ 10 / (4 ^ 11 * (Nat.factorial 11 : ℝ) ^ 2)) ≤ 0 := by
+      have : 0 ≤ 11 * u ^ 10 / (4 ^ 11 * (Nat.factorial 11 : ℝ) ^ 2) := by positivity
+      linarith
+    linarith
+  have hP_anti : AntitoneOn P (Icc (0 : ℝ) 6) :=
+    antitoneOn_of_deriv_nonpos (convex_Icc 0 6)
+      (fun u _ => (hP_deriv u).continuousAt.continuousWithinAt)
+      (fun u _ => (hP_deriv u).differentiableAt.differentiableWithinAt)
+      (fun u hu => by rw [(hP_deriv u).deriv]; exact hP_deriv_nonpos u (interior_subset hu))
+  have hP_end : 0 < P ((2.40482555 : ℝ) ^ 2) := by
+    rw [hP_eq]
+    simp [Finset.sum_range_succ, besselTerm, Nat.factorial]
+    norm_num
+  intro x hx
+  have hx0 : 0 ≤ x := hx.1
+  have hxhi : x ≤ 2.40482555 := hx.2
+  have hlb := (besselJ0_bounds_even hx0 (by linarith) 6 (by omega)).1
+  rw [← hP_eq x] at hlb
+  have hle : P ((2.40482555 : ℝ) ^ 2) ≤ P (x ^ 2) :=
+    hP_anti ⟨by positivity, by nlinarith⟩ ⟨by norm_num, by norm_num⟩ (by nlinarith)
+  linarith
+
+/-- **Tight certified zero bracket for `J₀`:**
+`0 < J₀(x)` on `[0, 2.40482555]` and `J₀(2.40482556) < 0`, certifying a zero
+`j01 ∈ (2.40482555, 2.40482556)` with `1.44579648 < j01² / 4 < 1.44579650`. -/
+theorem besselJ0_first_zero_bracket_tight :
+    (∀ x ∈ Icc (0 : ℝ) 2.40482555, 0 < besselJ0 x) ∧ besselJ0 (2.40482556 : ℝ) < 0 ∧
+    ∃ j01 ∈ Ioo (2.40482555 : ℝ) 2.40482556,
+      besselJ0 j01 = 0 ∧ (1.44579648 : ℝ) < j01 ^ 2 / 4 ∧ j01 ^ 2 / 4 < 1.44579650 := by
+  have hpos_all : ∀ x ∈ Icc (0 : ℝ) 2.40482555, 0 < besselJ0 x := besselJ0_pos_on_Icc_tight
+  have hlo : 0 < besselJ0 (2.40482555 : ℝ) := hpos_all 2.40482555 ⟨by norm_num, le_rfl⟩
+  have hhi : besselJ0 (2.40482556 : ℝ) < 0 := by
+    have h1 := (besselJ0_bounds_even (x := 2.40482556) (by norm_num) (by norm_num) 6 (by omega)).2
+    have h2 : (∑ k ∈ Finset.range 13, (-1 : ℝ) ^ k * besselTerm 2.40482556 k) < 0 := by
+      simp [Finset.sum_range_succ, besselTerm, Nat.factorial]
+      norm_num
+    linarith
+  have hcont : ContinuousOn besselJ0 (Icc (2.40482555 : ℝ) 2.40482556) := by
+    have hcont_all : ContinuousOn besselJ0 (Icc (0 : ℝ) 3) := by
+      have hUnif : TendstoUniformlyOn
+          (fun N x => ∑ k ∈ Finset.range N, ((-1 : ℝ) ^ k * (x / 2) ^ (2 * k)) / ((Nat.factorial k : ℝ) ^ 2))
+          besselJ0 atTop (Icc (0 : ℝ) 3) := by
+        apply tendstoUniformlyOn_tsum_nat (u := fun k => besselTerm 3 k) (besselTerm_summable 3)
+        intro k x hx
+        have hpos1 : 0 ≤ (x / 2) ^ (2 * k) := pow_nonneg (by linarith [hx.1]) _
+        have hpos2 : 0 ≤ (Nat.factorial k : ℝ) ^ 2 := sq_nonneg _
+        rw [Real.norm_eq_abs, abs_div, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
+          abs_of_nonneg hpos1, abs_of_nonneg hpos2]
+        simp only [besselTerm]
+        gcongr
+        · linarith [hx.1]
+        · exact hx.2
+      exact hUnif.continuousOn (Frequently.of_forall fun N =>
+        (by fun_prop : Continuous fun x : ℝ =>
+          ∑ k ∈ Finset.range N, ((-1 : ℝ) ^ k * (x / 2) ^ (2 * k)) / ((Nat.factorial k : ℝ) ^ 2)).continuousOn)
+    exact hcont_all.mono (Icc_subset_Icc (by norm_num) (by norm_num))
+  have hmem : (0 : ℝ) ∈ Icc (besselJ0 2.40482556) (besselJ0 2.40482555) := ⟨hhi.le, hlo.le⟩
+  obtain ⟨j01, hj_mem, hj0⟩ := intermediate_value_Icc' (by norm_num : (2.40482555 : ℝ) ≤ 2.40482556) hcont hmem
+  have hj_open : j01 ∈ Ioo (2.40482555 : ℝ) 2.40482556 := by
+    refine ⟨lt_of_le_of_ne hj_mem.1 ?_, lt_of_le_of_ne hj_mem.2 ?_⟩
+    · rintro rfl; linarith
+    · rintro rfl; linarith
+  refine ⟨hpos_all, hhi, j01, hj_open, hj0, ?_, ?_⟩
+  · nlinarith [hj_open.1, hj_open.2]
+  · nlinarith [hj_open.1, hj_open.2]
+
+/-- Any first positive zero `j01` of `besselJ0` automatically lies in `(2.40482555, 2.40482556)`
+and satisfies `1.44579648 < j01² / 4 < 1.44579650`. -/
+theorem besselJ0_first_zero_bounds {j01 : ℝ}
+    (hj_pos : 0 < j01) (hj_zero : besselJ0 j01 = 0)
+    (hj_min : ∀ x ∈ Ioo (0 : ℝ) j01, besselJ0 x ≠ 0) :
+    j01 ∈ Ioo (2.40482555 : ℝ) 2.40482556 ∧
+    (1.44579648 : ℝ) < j01 ^ 2 / 4 ∧ j01 ^ 2 / 4 < 1.44579650 := by
+  obtain ⟨hpos_all, _, jStar, hjStar_mem, hjStar_zero, _, _⟩ := besselJ0_first_zero_bracket_tight
+  have hlo : (2.40482555 : ℝ) < j01 := by
+    by_contra hle
+    push Not at hle
+    have hgt := hpos_all j01 ⟨hj_pos.le, hle⟩
+    linarith
+  have hhi : j01 < (2.40482556 : ℝ) := by
+    by_contra hge
+    push Not at hge
+    have hjStar_in : jStar ∈ Ioo (0 : ℝ) j01 := ⟨by linarith [hjStar_mem.1], by linarith [hjStar_mem.2]⟩
+    exact hj_min jStar hjStar_in hjStar_zero
+  exact ⟨⟨hlo, hhi⟩, by nlinarith, by nlinarith⟩
+
+/-! ## 6. Sharp 1D Dirichlet Poincaré Inequality and 1D FTC Trace Bound (`EXT-1`) -/
+
+/-- Derivative of `z ↦ ‖f z‖²` for a differentiable complex-valued function `f : ℝ → ℂ`. -/
+lemma hasDerivAt_norm_sq_complex {f : ℝ → ℂ} {f' : ℂ} {z : ℝ} (hf : HasDerivAt f f' z) :
+    HasDerivAt (fun t : ℝ => ‖f t‖ ^ 2) (2 * ((f z).re * f'.re + (f z).im * f'.im)) z := by
+  have hre : HasDerivAt (fun t : ℝ => (f t).re) f'.re z := Complex.reCLM.hasFDerivAt.comp_hasDerivAt z hf
+  have him : HasDerivAt (fun t : ℝ => (f t).im) f'.im z := Complex.imCLM.hasFDerivAt.comp_hasDerivAt z hf
+  have hsq : ∀ t : ℝ, ‖f t‖ ^ 2 = (f t).re ^ 2 + (f t).im ^ 2 := fun t => by
+    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; ring
+  have h1 := (hre.pow 2).add (him.pow 2)
+  convert h1 using 1
+  · ext t; exact hsq t
+  · ring
+
+/-- Cauchy–Schwarz inequality for `intervalIntegral` of continuous nonnegative real functions. -/
+theorem intervalIntegral_cauchy_schwarz {a b : ℝ} (hab : a ≤ b) {g h : ℝ → ℝ}
+    (hg : ContinuousOn g (Icc a b)) (hh : ContinuousOn h (Icc a b)) :
+    (∫ z in a..b, g z * h z) ^ 2 ≤ (∫ z in a..b, g z ^ 2) * (∫ z in a..b, h z ^ 2) := by
+  have hEq : uIcc a b = Icc a b := uIcc_of_le hab
+  have hig2 : IntervalIntegrable (fun z => g z ^ 2) volume a b :=
+    (hg.pow 2).intervalIntegrable_of_Icc hab
+  have hih2 : IntervalIntegrable (fun z => h z ^ 2) volume a b :=
+    (hh.pow 2).intervalIntegrable_of_Icc hab
+  have high : IntervalIntegrable (fun z => g z * h z) volume a b :=
+    (hg.mul hh).intervalIntegrable_of_Icc hab
+  set A := ∫ z in a..b, g z ^ 2
+  set B := ∫ z in a..b, h z ^ 2
+  set C := ∫ z in a..b, g z * h z
+  have hA_nn : 0 ≤ A := intervalIntegral.integral_nonneg hab (fun z _ => sq_nonneg (g z))
+  have hB_nn : 0 ≤ B := intervalIntegral.integral_nonneg hab (fun z _ => sq_nonneg (h z))
+  have hquad : ∀ t : ℝ, 0 ≤ A + 2 * t * C + t ^ 2 * B := by
+    intro t
+    have hnn : 0 ≤ ∫ z in a..b, (g z + t * h z) ^ 2 :=
+      intervalIntegral.integral_nonneg hab (fun z _ => sq_nonneg _)
+    have hexp : (fun z => (g z + t * h z) ^ 2) =
+        fun z => g z ^ 2 + (2 * t) * (g z * h z) + (t ^ 2) * h z ^ 2 := by
+      ext z; ring
+    rw [hexp, intervalIntegral.integral_add (hig2.add (high.const_mul _)) (hih2.const_mul _),
+      intervalIntegral.integral_add hig2 (high.const_mul _),
+      intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul] at hnn
+    linarith
+  by_cases hB0 : B = 0
+  · have hC0 : C = 0 := by
+      by_contra hne
+      have h1 := hquad (-(A + 1) / (2 * C))
+      rw [hB0, mul_zero, add_zero] at h1
+      have hmul : 2 * (-(A + 1) / (2 * C)) * C = -(A + 1) := by field_simp
+      linarith
+    rw [hC0, hB0]; norm_num
+  · have hB_pos : 0 < B := lt_of_le_of_ne hB_nn (Ne.symm hB0)
+    have hmin := hquad (-C / B)
+    have hsimp : A + 2 * (-C / B) * C + (-C / B) ^ 2 * B = (A * B - C ^ 2) / B := by
+      field_simp; ring
+    rw [hsimp, div_nonneg_iff] at hmin
+    rcases hmin with ⟨hnum, _⟩ | ⟨_, hden⟩
+    · linarith
+    · linarith
+
+/-- **Sharp 1D Dirichlet Poincaré inequality (`EXT-1`) for `C¹` complex functions on `[a, b]`:**
+if `f : ℝ → ℂ` is `C¹` on `[a, b]` (`a < b`) with `f a = 0` and `f b = 0`, then
+`(π / (b - a))² ∫_a^b ‖f z‖² dz ≤ ∫_a^b ‖f' z‖² dz`. -/
+theorem poincare_1d_dirichlet_complex {a b : ℝ} (hab : a < b) {f f' : ℝ → ℂ}
+    (hf : ∀ z ∈ Icc a b, HasDerivAt f (f' z) z)
+    (hf'_cont : ContinuousOn f' (Icc a b))
+    (hfa : f a = 0) (hfb : f b = 0) :
+    (Real.pi / (b - a)) ^ 2 * (∫ z in a..b, ‖f z‖ ^ 2) ≤ ∫ z in a..b, ‖f' z‖ ^ 2 := by
+  set L := b - a
+  have hL : 0 < L := sub_pos.mpr hab
+  set ω := Real.pi / L
+  have hω : 0 < ω := div_pos Real.pi_pos hL
+  have hf_cont : ContinuousOn f (Icc a b) := fun z hz => (hf z hz).continuousAt.continuousWithinAt
+  have hfnorm_cont : ContinuousOn (fun z => ‖f z‖ ^ 2) (Icc a b) := (hf_cont.norm).pow 2
+  have hf'norm_cont : ContinuousOn (fun z => ‖f' z‖ ^ 2) (Icc a b) := (hf'_cont.norm).pow 2
+  -- Obtain uniform upper bounds `M` on `‖f'‖` and `B` on `|‖f'‖² - ω² ‖f‖²|` over `[a, b]`.
+  obtain ⟨zM, _, hzM⟩ := isCompact_Icc.exists_isMaxOn (nonempty_Icc.mpr hab.le) hf'_cont.norm
+  set M := max 1 ‖f' zM‖
+  have hM_pos : 0 < M := lt_of_lt_of_le zero_lt_one (le_max_left _ _)
+  have hM_bound : ∀ z ∈ Icc a b, ‖f' z‖ ≤ M := fun z hz => le_trans (hzM hz) (le_max_right _ _)
+  have hdiff_cont : ContinuousOn (fun z => ‖f' z‖ ^ 2 - ω ^ 2 * ‖f z‖ ^ 2) (Icc a b) :=
+    hf'norm_cont.sub (continuousOn_const.mul hfnorm_cont)
+  obtain ⟨zB, _, hzB⟩ := isCompact_Icc.exists_isMaxOn (nonempty_Icc.mpr hab.le) hdiff_cont.abs
+  set B := max 1 |‖f' zB‖ ^ 2 - ω ^ 2 * ‖f zB‖ ^ 2|
+  have hB_pos : 0 < B := lt_of_lt_of_le zero_lt_one (le_max_left _ _)
+  have hB_bound : ∀ z ∈ Icc a b, |‖f' z‖ ^ 2 - ω ^ 2 * ‖f z‖ ^ 2| ≤ B := fun z hz =>
+    le_trans (hzB hz) (le_max_right _ _)
+  -- Mean-value bounds near endpoints: `‖f (a + ε)‖ ≤ M ε` and `‖f (b - ε)‖ ≤ M ε`.
+  have hlip : ∀ x ∈ Icc a b, ∀ y ∈ Icc a b, ‖f x - f y‖ ≤ M * ‖x - y‖ := by
+    have hdiffOn : DifferentiableOn ℝ f (Icc a b) := fun z hz => (hf z hz).differentiableAt.differentiableWithinAt
+    have hderiv_le : ∀ z ∈ Icc a b, ‖derivWithin f (Icc a b) z‖ ≤ M := by
+      intro z hz
+      have huniq : UniqueDiffWithinAt ℝ (Icc a b) z := uniqueDiffOn_Icc hab z hz
+      rw [(hf z hz).hasDerivWithinAt.derivWithin huniq]
+      exact hM_bound z hz
+    intro x hx y hy
+    exact Convex.norm_image_sub_le_of_norm_derivWithin_le hdiffOn hderiv_le (convex_Icc a b) hy hx
+  -- Elementary sine lower bound: `t / 2 ≤ sin t` for `t ∈ [0, 1]`.
+  have hsin_lo : ∀ t ∈ Icc (0 : ℝ) 1, t / 2 ≤ Real.sin t := by
+    intro t ht
+    by_cases ht0 : t = 0
+    · subst ht0; simp
+    · have ht_pos : 0 < t := lt_of_le_of_ne ht.1 (Ne.symm ht0)
+      have hsub := Real.sin_gt_sub_cube ht_pos
+      nlinarith [ht.2, sq_nonneg t]
+  -- Define `ψ(z) = ω * cos(ω(z - a)) / sin(ω(z - a))` and `F(z) = ψ(z) * ‖f z‖²` on `(a, b)`.
+  let ψ : ℝ → ℝ := fun z => ω * (Real.cos (ω * (z - a)) / Real.sin (ω * (z - a)))
+  let F : ℝ → ℝ := fun z => ψ z * ‖f z‖ ^ 2
+  have hsin_pos : ∀ z ∈ Ioo a b, 0 < Real.sin (ω * (z - a)) := by
+    intro z hz
+    apply Real.sin_pos_of_pos_of_lt_pi
+    · exact mul_pos hω (sub_pos.mpr hz.1)
+    · have h1 : z - a < L := by dsimp [L]; linarith [hz.2]
+      have h2 := mul_lt_mul_of_pos_left h1 hω
+      have hR : ω * L = Real.pi := div_mul_cancel₀ Real.pi hL.ne'
+      linarith
+  have hF_deriv : ∀ z ∈ Ioo a b,
+      HasDerivAt F ((‖f' z‖ ^ 2 - ω ^ 2 * ‖f z‖ ^ 2) -
+        (((f' z).re - ψ z * (f z).re) ^ 2 + ((f' z).im - ψ z * (f z).im) ^ 2)) z := by
+    intro z hz
+    have hsin_ne : Real.sin (ω * (z - a)) ≠ 0 := (hsin_pos z hz).ne'
+    have hlin : HasDerivAt (fun t : ℝ => ω * (t - a)) ω z := by
+      simpa using ((hasDerivAt_id z).sub_const a).const_mul ω
+    have hcos : HasDerivAt (fun t : ℝ => Real.cos (ω * (t - a)))
+        (-Real.sin (ω * (z - a)) * ω) z :=
+      (Real.hasDerivAt_cos _).comp z hlin
+    have hsin : HasDerivAt (fun t : ℝ => Real.sin (ω * (t - a)))
+        (Real.cos (ω * (z - a)) * ω) z :=
+      (Real.hasDerivAt_sin _).comp z hlin
+    have hψ : HasDerivAt ψ (-ω ^ 2 - ψ z ^ 2) z := by
+      have hq := (hcos.div hsin hsin_ne).const_mul ω
+      convert hq using 1
+      dsimp [ψ]
+      have hpy : Real.sin (ω * (z - a)) ^ 2 + Real.cos (ω * (z - a)) ^ 2 = 1 :=
+        Real.sin_sq_add_cos_sq _
+      field_simp
+    have hnorm := hasDerivAt_norm_sq_complex (hf z ⟨hz.1.le, hz.2.le⟩)
+    convert hψ.mul hnorm using 1
+    have hns1 : ‖f z‖ ^ 2 = (f z).re ^ 2 + (f z).im ^ 2 := by
+      rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; ring
+    have hns2 : ‖f' z‖ ^ 2 = (f' z).re ^ 2 + (f' z).im ^ 2 := by
+      rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; ring
+    rw [hns1, hns2]; ring
+  -- Main inequality via contradiction on `δ := ω² ∫ ‖f‖² - ∫ ‖f'‖² > 0`.
+  by_contra hlt
+  push Not at hlt
+  set δ := ω ^ 2 * (∫ z in a..b, ‖f z‖ ^ 2) - ∫ z in a..b, ‖f' z‖ ^ 2
+  have hδ_pos : 0 < δ := by linarith
+  let ε := min (L / 4) (min (1 / ω) (δ / (4 * (B + 2 * M ^ 2))))
+  have hε_pos : 0 < ε := lt_min (by positivity) (lt_min (by positivity) (by positivity))
+  have hε_L4 : ε ≤ L / 4 := min_le_left _ _
+  have hε_ω : ε ≤ 1 / ω := le_trans (min_le_right _ _) (min_le_left _ _)
+  have hε_δ : ε ≤ δ / (4 * (B + 2 * M ^ 2)) := le_trans (min_le_right _ _) (min_le_right _ _)
+  have haε_lt : a + ε < b - ε := by dsimp [L] at hε_L4; linarith
+  have hsub : Icc (a + ε) (b - ε) ⊆ Ioo a b := fun z hz => ⟨by linarith [hz.1], by linarith [hz.2]⟩
+  -- Step 1: On `[a + ε, b - ε]`, `F(b - ε) - F(a + ε) ≤ ∫_{a+ε}^{b-ε} (‖f'‖² - ω² ‖f‖²)`.
+  have hF_le : F (b - ε) - F (a + ε) ≤ ∫ z in (a + ε)..(b - ε), (‖f' z‖ ^ 2 - ω ^ 2 * ‖f z‖ ^ 2) := by
+    have hderiv_cont : ContinuousOn (fun z => (‖f' z‖ ^ 2 - ω ^ 2 * ‖f z‖ ^ 2) -
+        (((f' z).re - ψ z * (f z).re) ^ 2 + ((f' z).im - ψ z * (f z).im) ^ 2)) (Icc (a + ε) (b - ε)) := by
+      have hψ_cont : ContinuousOn ψ (Icc (a + ε) (b - ε)) := by
+        refine continuousOn_const.mul (ContinuousOn.div ?_ ?_ (fun z hz => (hsin_pos z (hsub hz)).ne'))
+        · fun_prop
+        · fun_prop
+      have hsub_cc : Icc (a + ε) (b - ε) ⊆ Icc a b := fun z hz => ⟨by linarith [hz.1], by linarith [hz.2]⟩
+      have hf_re : ContinuousOn (fun z => (f z).re) (Icc (a + ε) (b - ε)) :=
+        Complex.continuous_re.comp_continuousOn (hf_cont.mono hsub_cc)
+      have hf_im : ContinuousOn (fun z => (f z).im) (Icc (a + ε) (b - ε)) :=
+        Complex.continuous_im.comp_continuousOn (hf_cont.mono hsub_cc)
+      have hf'_re : ContinuousOn (fun z => (f' z).re) (Icc (a + ε) (b - ε)) :=
+        Complex.continuous_re.comp_continuousOn (hf'_cont.mono hsub_cc)
+      have hf'_im : ContinuousOn (fun z => (f' z).im) (Icc (a + ε) (b - ε)) :=
+        Complex.continuous_im.comp_continuousOn (hf'_cont.mono hsub_cc)
+      exact (hdiff_cont.mono hsub_cc).sub
+        (((hf'_re.sub (hψ_cont.mul hf_re)).pow 2).add ((hf'_im.sub (hψ_cont.mul hf_im)).pow 2))
+    have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt
+      (fun z hz => hF_deriv z (hsub (by rwa [uIcc_of_le haε_lt.le] at hz)))
+      (hderiv_cont.intervalIntegrable_of_Icc haε_lt.le)
+    rw [← hFTC]
+    refine intervalIntegral.integral_mono_on haε_lt.le
+      (hderiv_cont.intervalIntegrable_of_Icc haε_lt.le)
+      ((hdiff_cont.mono (fun z hz => ⟨by linarith [hz.1], by linarith [hz.2]⟩)).intervalIntegrable_of_Icc haε_lt.le)
+      (fun z _ => by nlinarith [sq_nonneg ((f' z).re - ψ z * (f z).re), sq_nonneg ((f' z).im - ψ z * (f z).im)])
+  -- Step 2: Endpoint bounds `|F(a + ε)| ≤ 2 M² ε` and `|F(b - ε)| ≤ 2 M² ε`.
+  have hωε_le1 : ω * ε ≤ 1 := by
+    have := mul_le_mul_of_nonneg_left hε_ω hω.le
+    rwa [mul_one_div_cancel hω.ne'] at this
+  have hsin_ωε : ω * ε / 2 ≤ Real.sin (ω * ε) := hsin_lo (ω * ε) ⟨by positivity, hωε_le1⟩
+  have hψ_a : |ψ (a + ε)| ≤ 2 / ε := by
+    dsimp [ψ]
+    rw [add_sub_cancel_left, abs_mul, abs_of_pos hω, abs_div,
+      abs_of_pos (Real.sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [Real.pi_gt_three]))]
+    have hcos1 : |Real.cos (ω * ε)| ≤ 1 := Real.abs_cos_le_one _
+    have h1 : |Real.cos (ω * ε)| / Real.sin (ω * ε) ≤ 1 / (ω * ε / 2) :=
+      div_le_div₀ zero_le_one hcos1 (by positivity) hsin_ωε
+    have h2 := mul_le_mul_of_nonneg_left h1 hω.le
+    have hR : ω * (1 / (ω * ε / 2)) = 2 / ε := by field_simp [hω.ne', hε_pos.ne']
+    linarith
+  have hψ_b : |ψ (b - ε)| ≤ 2 / ε := by
+    dsimp [ψ]
+    have harg : ω * (b - ε - a) = Real.pi - ω * ε := by
+      have h1 : b - ε - a = L - ε := by dsimp [L]; ring
+      rw [h1, mul_sub, show ω * L = Real.pi from div_mul_cancel₀ Real.pi hL.ne']
+    rw [harg, Real.cos_pi_sub, Real.sin_pi_sub, abs_mul, abs_of_pos hω, abs_div, abs_neg,
+      abs_of_pos (Real.sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [Real.pi_gt_three]))]
+    have hcos1 : |Real.cos (ω * ε)| ≤ 1 := Real.abs_cos_le_one _
+    have h1 : |Real.cos (ω * ε)| / Real.sin (ω * ε) ≤ 1 / (ω * ε / 2) :=
+      div_le_div₀ zero_le_one hcos1 (by positivity) hsin_ωε
+    have h2 := mul_le_mul_of_nonneg_left h1 hω.le
+    have hR : ω * (1 / (ω * ε / 2)) = 2 / ε := by field_simp [hω.ne', hε_pos.ne']
+    linarith
+  have hfaε : ‖f (a + ε)‖ ≤ M * ε := by
+    have h := hlip (a + ε) ⟨by linarith, by linarith⟩ a ⟨le_rfl, hab.le⟩
+    rw [hfa, sub_zero, add_sub_cancel_left, Real.norm_of_nonneg hε_pos.le] at h
+    exact h
+  have hfbε : ‖f (b - ε)‖ ≤ M * ε := by
+    have h := hlip (b - ε) ⟨by linarith, by linarith⟩ b ⟨hab.le, le_rfl⟩
+    rw [hfb, sub_zero, show b - ε - b = -ε by ring, Real.norm_eq_abs, abs_neg, abs_of_pos hε_pos] at h
+    exact h
+  have hFa_abs : |F (a + ε)| ≤ 2 * M ^ 2 * ε := by
+    dsimp [F]
+    rw [abs_mul, abs_of_nonneg (sq_nonneg ‖f (a + ε)‖)]
+    have hsq : ‖f (a + ε)‖ ^ 2 ≤ (M * ε) ^ 2 := by nlinarith [norm_nonneg (f (a + ε))]
+    have hprod := mul_le_mul hψ_a hsq (sq_nonneg _) (by positivity)
+    have hR : (2 / ε) * (M * ε) ^ 2 = 2 * M ^ 2 * ε := by field_simp [hε_pos.ne']
+    linarith
+  have hFb_abs : |F (b - ε)| ≤ 2 * M ^ 2 * ε := by
+    dsimp [F]
+    rw [abs_mul, abs_of_nonneg (sq_nonneg ‖f (b - ε)‖)]
+    have hsq : ‖f (b - ε)‖ ^ 2 ≤ (M * ε) ^ 2 := by nlinarith [norm_nonneg (f (b - ε))]
+    have hprod := mul_le_mul hψ_b hsq (sq_nonneg _) (by positivity)
+    have hR : (2 / ε) * (M * ε) ^ 2 = 2 * M ^ 2 * ε := by field_simp [hε_pos.ne']
+    linarith
+  -- Step 3: Split `∫_a^b = ∫_a^{a+ε} + ∫_{a+ε}^{b-ε} + ∫_{b-ε}^b` and bound the two tails by `B ε`.
+  have hsplit : (∫ z in a..b, (‖f' z‖ ^ 2 - ω ^ 2 * ‖f z‖ ^ 2)) =
+      (∫ z in a..(a + ε), (‖f' z‖ ^ 2 - ω ^ 2 * ‖f z‖ ^ 2)) +
+      (∫ z in (a + ε)..(b - ε), (‖f' z‖ ^ 2 - ω ^ 2 * ‖f z‖ ^ 2)) +
+      (∫ z in (b - ε)..b, (‖f' z‖ ^ 2 - ω ^ 2 * ‖f z‖ ^ 2)) := by
+    have hi1 : IntervalIntegrable (fun z => ‖f' z‖ ^ 2 - ω ^ 2 * ‖f z‖ ^ 2) volume a (a + ε) :=
+      (hdiff_cont.mono (Icc_subset_Icc le_rfl (by linarith))).intervalIntegrable_of_Icc (by linarith)
+    have hi2 : IntervalIntegrable (fun z => ‖f' z‖ ^ 2 - ω ^ 2 * ‖f z‖ ^ 2) volume (a + ε) (b - ε) :=
+      (hdiff_cont.mono (Icc_subset_Icc (by linarith) (by linarith))).intervalIntegrable_of_Icc haε_lt.le
+    have hi12 : IntervalIntegrable (fun z => ‖f' z‖ ^ 2 - ω ^ 2 * ‖f z‖ ^ 2) volume a (b - ε) :=
+      (hdiff_cont.mono (Icc_subset_Icc le_rfl (by linarith))).intervalIntegrable_of_Icc (by linarith)
+    have hi3 : IntervalIntegrable (fun z => ‖f' z‖ ^ 2 - ω ^ 2 * ‖f z‖ ^ 2) volume (b - ε) b :=
+      (hdiff_cont.mono (Icc_subset_Icc (by linarith) le_rfl)).intervalIntegrable_of_Icc (by linarith)
+    have h1 := intervalIntegral.integral_add_adjacent_intervals hi1 hi2
+    have h2 := intervalIntegral.integral_add_adjacent_intervals hi12 hi3
+    linarith
+  have htail1 : |∫ z in a..(a + ε), (‖f' z‖ ^ 2 - ω ^ 2 * ‖f z‖ ^ 2)| ≤ B * ε := by
+    have h := intervalIntegral.norm_integral_le_of_norm_le_const (C := B) (f := fun z => ‖f' z‖ ^ 2 - ω ^ 2 * ‖f z‖ ^ 2)
+      (a := a) (b := a + ε) (fun z hz => by
+        rw [uIoc_of_le (by linarith)] at hz
+        simpa [Real.norm_eq_abs] using hB_bound z ⟨hz.1.le, by linarith [hz.2]⟩)
+    simpa [Real.norm_eq_abs, abs_of_pos hε_pos] using h
+  have htail2 : |∫ z in (b - ε)..b, (‖f' z‖ ^ 2 - ω ^ 2 * ‖f z‖ ^ 2)| ≤ B * ε := by
+    have h := intervalIntegral.norm_integral_le_of_norm_le_const (C := B) (f := fun z => ‖f' z‖ ^ 2 - ω ^ 2 * ‖f z‖ ^ 2)
+      (a := b - ε) (b := b) (fun z hz => by
+        rw [uIoc_of_le (by linarith)] at hz
+        simpa [Real.norm_eq_abs] using hB_bound z ⟨by linarith [hz.1], hz.2⟩)
+    simpa [Real.norm_eq_abs, abs_of_pos hε_pos] using h
+  have hfull_eq : (∫ z in a..b, (‖f' z‖ ^ 2 - ω ^ 2 * ‖f z‖ ^ 2)) = -δ := by
+    have hi1 : IntervalIntegrable (fun z => ‖f' z‖ ^ 2) volume a b :=
+      hf'norm_cont.intervalIntegrable_of_Icc hab.le
+    have hi2 : IntervalIntegrable (fun z => ω ^ 2 * ‖f z‖ ^ 2) volume a b :=
+      (hfnorm_cont.intervalIntegrable_of_Icc hab.le).const_mul (ω ^ 2)
+    rw [intervalIntegral.integral_sub hi1 hi2, intervalIntegral.integral_const_mul]
+    dsimp [δ]; ring
+  have hε_bound : (2 * B + 4 * M ^ 2) * ε ≤ δ / 2 := by
+    have hmul := mul_le_mul_of_nonneg_left hε_δ (by positivity : 0 ≤ 2 * B + 4 * M ^ 2)
+    have hR : (2 * B + 4 * M ^ 2) * (δ / (4 * (B + 2 * M ^ 2))) = δ / 2 := by
+      have hne : B + 2 * M ^ 2 ≠ 0 := by positivity
+      field_simp; ring
+    linarith
+  have h1 := (abs_le.mp hFa_abs).2
+  have h2 := (abs_le.mp hFb_abs).1
+  have h3 := (abs_le.mp htail1).1
+  have h4 := (abs_le.mp htail2).1
+  linarith
+
+/-- **1D FTC trace and Cauchy–Schwarz inequality for `C¹` complex functions on `[-H, H]`:**
+if `f : ℝ → ℂ` is `C¹` on `[-H, H]` (`H > 0`) with `f(-H) = 0` and `f(H) = 0`, then for every
+`z₀ ∈ [-H, H]`,
+`‖f z₀‖² ≤ 2 H √(((1/(2H)) ∫_{-H}^H ‖f z‖² dz) * ((1/(2H)) ∫_{-H}^H ‖f' z‖² dz))`,
+and moreover `(1/(2H)) ∫_{-H}^H ‖f z‖² dz ≤ sSup ((fun z => ‖f z‖²) '' Icc (-H) H)`. -/
+theorem ftc_trace_sup_sq_le_complex {H : ℝ} (hH : 0 < H) {f f' : ℝ → ℂ}
+    (hf : ∀ z ∈ Icc (-H) H, HasDerivAt f (f' z) z)
+    (hf'_cont : ContinuousOn f' (Icc (-H) H))
+    (hfm : f (-H) = 0) (hfp : f H = 0) :
+    let wSupSq := sSup ((fun z => ‖f z‖ ^ 2) '' Icc (-H) H)
+    let wVolSq := (1 / (2 * H)) * ∫ z in (-H)..H, ‖f z‖ ^ 2
+    let dwVolSq := (1 / (2 * H)) * ∫ z in (-H)..H, ‖f' z‖ ^ 2
+    (∀ z₀ ∈ Icc (-H) H, ‖f z₀‖ ^ 2 ≤ 2 * H * Real.sqrt (wVolSq * dwVolSq)) ∧
+    wSupSq ≤ 2 * H * Real.sqrt (wVolSq * dwVolSq) ∧
+    wVolSq ≤ wSupSq := by
+  intro wSupSq wVolSq dwVolSq
+  have hf_cont : ContinuousOn f (Icc (-H) H) := fun z hz => (hf z hz).continuousAt.continuousWithinAt
+  have hfnorm_cont : ContinuousOn (fun z => ‖f z‖) (Icc (-H) H) := hf_cont.norm
+  have hf'norm_cont : ContinuousOn (fun z => ‖f' z‖) (Icc (-H) H) := hf'_cont.norm
+  have hprod_cont : ContinuousOn (fun z => ‖f z‖ * ‖f' z‖) (Icc (-H) H) := hfnorm_cont.mul hf'norm_cont
+  have hderiv_cont : ContinuousOn (fun z => 2 * ((f z).re * (f' z).re + (f z).im * (f' z).im)) (Icc (-H) H) := by
+    have h1 := Complex.continuous_re.comp_continuousOn hf_cont
+    have h2 := Complex.continuous_re.comp_continuousOn hf'_cont
+    have h3 := Complex.continuous_im.comp_continuousOn hf_cont
+    have h4 := Complex.continuous_im.comp_continuousOn hf'_cont
+    exact continuousOn_const.mul ((h1.mul h2).add (h3.mul h4))
+  have hpt_le : ∀ z : ℝ, |2 * ((f z).re * (f' z).re + (f z).im * (f' z).im)| ≤ 2 * (‖f z‖ * ‖f' z‖) := by
+    intro z
+    rw [abs_mul, abs_of_pos two_pos]
+    have hsq : ((f z).re * (f' z).re + (f z).im * (f' z).im) ^ 2 ≤ (‖f z‖ * ‖f' z‖) ^ 2 := by
+      have h1 : ‖f z‖ ^ 2 = (f z).re ^ 2 + (f z).im ^ 2 := by
+        rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; ring
+      have h2 : ‖f' z‖ ^ 2 = (f' z).re ^ 2 + (f' z).im ^ 2 := by
+        rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; ring
+      rw [mul_pow, h1, h2]
+      nlinarith [sq_nonneg ((f z).re * (f' z).im - (f z).im * (f' z).re)]
+    have habs : |(f z).re * (f' z).re + (f z).im * (f' z).im| ≤ ‖f z‖ * ‖f' z‖ := by
+      rw [← Real.sqrt_sq_eq_abs]
+      exact Real.sqrt_le_iff.mpr ⟨by positivity, hsq⟩
+    linarith
+  have hCS_int : (∫ z in (-H)..H, ‖f z‖ * ‖f' z‖) ≤ 2 * H * Real.sqrt (wVolSq * dwVolSq) := by
+    have hcs := intervalIntegral_cauchy_schwarz (by linarith : -H ≤ H) hfnorm_cont hf'norm_cont
+    have hI1_nn : 0 ≤ ∫ z in (-H)..H, ‖f z‖ ^ 2 :=
+      intervalIntegral.integral_nonneg (by linarith) (fun z _ => sq_nonneg _)
+    have hI2_nn : 0 ≤ ∫ z in (-H)..H, ‖f' z‖ ^ 2 :=
+      intervalIntegral.integral_nonneg (by linarith) (fun z _ => sq_nonneg _)
+    have hle : (∫ z in (-H)..H, ‖f z‖ * ‖f' z‖) ≤
+        Real.sqrt ((∫ z in (-H)..H, ‖f z‖ ^ 2) * (∫ z in (-H)..H, ‖f' z‖ ^ 2)) :=
+      Real.le_sqrt_of_sq_le hcs
+    have hR : 2 * H * Real.sqrt (wVolSq * dwVolSq) =
+        Real.sqrt ((∫ z in (-H)..H, ‖f z‖ ^ 2) * (∫ z in (-H)..H, ‖f' z‖ ^ 2)) := by
+      dsimp [wVolSq, dwVolSq]
+      rw [show (1 / (2 * H)) * (∫ z in (-H)..H, ‖f z‖ ^ 2) * ((1 / (2 * H)) * (∫ z in (-H)..H, ‖f' z‖ ^ 2)) =
+          (1 / (2 * H)) ^ 2 * ((∫ z in (-H)..H, ‖f z‖ ^ 2) * (∫ z in (-H)..H, ‖f' z‖ ^ 2)) by ring,
+        Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (by positivity)]
+      have hHne : H ≠ 0 := hH.ne'
+      field_simp
+    linarith
+  have hpt : ∀ z₀ ∈ Icc (-H) H, ‖f z₀‖ ^ 2 ≤ 2 * H * Real.sqrt (wVolSq * dwVolSq) := by
+    intro z₀ hz₀
+    have hL_eq : ‖f z₀‖ ^ 2 = ∫ z in (-H)..z₀, 2 * ((f z).re * (f' z).re + (f z).im * (f' z).im) := by
+      have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt
+        (fun z hz => hasDerivAt_norm_sq_complex (hf z (by
+          rw [uIcc_of_le hz₀.1] at hz; exact ⟨hz.1, le_trans hz.2 hz₀.2⟩)))
+        ((hderiv_cont.mono (Icc_subset_Icc le_rfl hz₀.2)).intervalIntegrable_of_Icc hz₀.1)
+      rw [hfm, norm_zero, zero_pow two_ne_zero, sub_zero] at hFTC
+      exact hFTC.symm
+    have hR_eq : ‖f z₀‖ ^ 2 = -(∫ z in z₀..H, 2 * ((f z).re * (f' z).re + (f z).im * (f' z).im)) := by
+      have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt
+        (fun z hz => hasDerivAt_norm_sq_complex (hf z (by
+          rw [uIcc_of_le hz₀.2] at hz; exact ⟨le_trans hz₀.1 hz.1, hz.2⟩)))
+        ((hderiv_cont.mono (Icc_subset_Icc hz₀.1 le_rfl)).intervalIntegrable_of_Icc hz₀.2)
+      rw [hfp, norm_zero, zero_pow two_ne_zero, zero_sub] at hFTC
+      linarith
+    have hL_le : ‖f z₀‖ ^ 2 ≤ 2 * ∫ z in (-H)..z₀, ‖f z‖ * ‖f' z‖ := by
+      rw [hL_eq, ← intervalIntegral.integral_const_mul]
+      refine intervalIntegral.integral_mono_on hz₀.1
+        ((hderiv_cont.mono (Icc_subset_Icc le_rfl hz₀.2)).intervalIntegrable_of_Icc hz₀.1)
+        ((continuousOn_const.mul (hprod_cont.mono (Icc_subset_Icc le_rfl hz₀.2))).intervalIntegrable_of_Icc hz₀.1)
+        (fun z _ => le_trans (le_abs_self _) (hpt_le z))
+    have hR_le : ‖f z₀‖ ^ 2 ≤ 2 * ∫ z in z₀..H, ‖f z‖ * ‖f' z‖ := by
+      rw [hR_eq, ← intervalIntegral.integral_neg, ← intervalIntegral.integral_const_mul]
+      refine intervalIntegral.integral_mono_on hz₀.2
+        ((hderiv_cont.mono (Icc_subset_Icc hz₀.1 le_rfl)).neg.intervalIntegrable_of_Icc hz₀.2)
+        ((continuousOn_const.mul (hprod_cont.mono (Icc_subset_Icc hz₀.1 le_rfl))).intervalIntegrable_of_Icc hz₀.2)
+        (fun z _ => le_trans (neg_le_abs _) (hpt_le z))
+    have hi_l : IntervalIntegrable (fun z => ‖f z‖ * ‖f' z‖) volume (-H) z₀ :=
+      (hprod_cont.mono (Icc_subset_Icc le_rfl hz₀.2)).intervalIntegrable_of_Icc hz₀.1
+    have hi_r : IntervalIntegrable (fun z => ‖f z‖ * ‖f' z‖) volume z₀ H :=
+      (hprod_cont.mono (Icc_subset_Icc hz₀.1 le_rfl)).intervalIntegrable_of_Icc hz₀.2
+    have hadd := intervalIntegral.integral_add_adjacent_intervals hi_l hi_r
+    linarith
+  have hne : ((fun z => ‖f z‖ ^ 2) '' Icc (-H) H).Nonempty :=
+    ⟨‖f 0‖ ^ 2, 0, ⟨by linarith, hH.le⟩, rfl⟩
+  have hbdd : BddAbove ((fun z => ‖f z‖ ^ 2) '' Icc (-H) H) :=
+    ⟨2 * H * Real.sqrt (wVolSq * dwVolSq), by rintro _ ⟨z, hz, rfl⟩; exact hpt z hz⟩
+  refine ⟨hpt, csSup_le hne (by rintro _ ⟨z, hz, rfl⟩; exact hpt z hz), ?_⟩
+  have hint_le : (∫ z in (-H)..H, ‖f z‖ ^ 2) ≤ ∫ _z in (-H)..H, wSupSq := by
+    have hi_f : IntervalIntegrable (fun z => ‖f z‖ ^ 2) volume (-H) H :=
+      (hfnorm_cont.pow 2).intervalIntegrable_of_Icc (by linarith)
+    have hi_c : IntervalIntegrable (fun _ : ℝ => wSupSq) volume (-H) H :=
+      intervalIntegrable_const
+    exact intervalIntegral.integral_mono_on (by linarith) hi_f hi_c
+      (fun z hz => le_csSup hbdd ⟨z, hz, rfl⟩)
+  rw [intervalIntegral.integral_const, smul_eq_mul, show H - -H = 2 * H by ring] at hint_le
+  dsimp [wVolSq]
+  have h1 := mul_le_mul_of_nonneg_left hint_le (by positivity : 0 ≤ 1 / (2 * H))
+  have hR : 1 / (2 * H) * (2 * H * wSupSq) = wSupSq := by field_simp [hH.ne']
+  linarith
+
 end LiquidMetalMHD
